@@ -1,0 +1,52 @@
+# Python bytecode & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Runtime settings, cookies, rosters, seats, and contest state (NEVER commit!)
+data/*.json
+data/*.csv
+data/*.tmp
+!data/roster.example.json
+!data/seats.example.csv
+live-screen/config.json
+live-screen/roster.json
+*.cookie
+.env
+
+# Contest data exports, presentations, logs, and self-test outputs
+*.ndjson
+*.jsonl
+*.pptx
+*.log
+_self_test*.json
+self_test_report.json
+nowcoder_balloons_*.csv
+nowcoder_resolver_*.json
+pending_balloons_*.html
+seats_custom.csv
+
+# PyInstaller build artifacts & release archives
+build/
+dist/
+_build_*/
+*.spec
+*.exe
+*.zip
+
+# Custom local logos (keep README / .gitkeep only)
+logos/brand/*
+!logos/brand/.gitkeep
+logos/organizations/*
+!logos/organizations/.gitkeep
+live-screen/logos/*
+!live-screen/logos/README.md
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

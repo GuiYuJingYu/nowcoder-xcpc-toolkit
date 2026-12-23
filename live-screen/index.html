@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nowcoder XCPC 区域赛实时直播大屏</title>
+<style>
+  :root {
+    --bg-deep: #040914;
+    --bg-panel: #0a1426;
+    --bg-panel-2: #0f1d36;
+    --bg-row-odd: #0c172b;
+    --bg-row-even: #070f1e;
+    --border: #1d3557;
+    --border-bright: #2e5585;
+    --gold: #fad05c;
+    --gold-dim: #c49a3a;
+    --silver: #dbe7f6;
+    --bronze: #f0ad74;
+    --cyan: #38bdf8;
+    --text: #f8fafc;
+    --text-sub: #94a3b8;
+    --ac-bg: #15803d;
+    --ac-hi: #22c55e;
+    --fb-bg: #064e3b;
+    --fb-bd: #10b981;
+    --wa-bg: #b91c1c;
+    --wa-hi: #ef4444;
+    --pend-bg: #1d4ed8;
+    --pend-hi: #3b82f6;
+    --ce-bg: #475569;
+    --font-ui: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Consolas", "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-deep); color: var(--text);
+    font-family: var(--font-ui);
+    user-select: none;
+  }
+
+  /* ==================== AMBIENT COASTAL BACKDROP ==================== */
+  .stage-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 72% 48% at 50% 18%, rgba(44, 128, 210, 0.24), transparent 72%),
+      radial-gradient(ellipse 60% 42% at 85% 90%, rgba(250, 208, 92, 0.10), transparent 70%),
+      linear-gradient(180deg, #061326 0%, #040914 60%, #030710 100%);
+  }
+  .stage-wave {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(65% 40% at 88% 92%, rgba(56, 189, 248, 0.14), transparent 65%),
+      radial-gradient(45% 32% at 12% 88%, rgba(250, 208, 92, 0.08), transparent 65%);
+  }
+
+  /* ==================== VIEW 1: PRE-CONTEST WELCOME & ENTRY REVEAL ==================== */
+  #welcomeView {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 2.6vh 4vw 3vh;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  #welcomeView.hidden { opacity: 0; pointer-events: none; transform: scale(1.02); }
+
+  .welcome-frame {
+    position: absolute; inset: 1.8vh 1.8vw; pointer-events: none;
+    border: 1px solid rgba(212, 168, 72, 0.45);
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 6px rgba(10, 20, 38, 0.35), inset 0 0 0 7px rgba(96, 165, 250, 0.18);
+  }
+  .w-logos {
+    display: flex; align-items: center; gap: 38px; z-index: 2; margin-top: 0.8vh;
+  }
+  .w-logos img {
+    height: clamp(50px, 7.6vh, 84px); width: auto; object-fit: contain;
+    filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.55));
+  }
+  .w-logos .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold-dim); opacity: 0.7; }
+
+  .w-hero { text-align: center; z-index: 2; max-width: 92vw; }
+  .w-title {
+    font-size: clamp(26px, 3.3vw, 46px); font-weight: 800; letter-spacing: 2px;
+    color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+    line-height: 1.25;
+  }
+  .w-title span { color: var(--gold); }
+  .w-sub {
+    margin-top: 8px; font-size: clamp(14px, 1.45vw, 22px); color: #dbeafe;
+    letter-spacing: 4px; font-weight: 600;
+  }
+  .w-en {
+    margin-top: 5px; font-family: var(--font-mono); font-size: clamp(11px, 0.95vw, 14px);
+    color: var(--cyan); letter-spacing: 2px; opacity: 0.9;
+  }
+
+  /* Countdown Hero */
+  .w-countdown-wrap {
+    z-index: 2; display: flex; flex-direction: column; align-items: center;
+    margin: 0.8vh 0;
+  }
+  .w-cd-label {
+    font-size: clamp(12px, 1.1vw, 16px); color: var(--text-sub);
+    letter-spacing: 4px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .w-cd-clock {
+    font-family: var(--font-mono); font-size: clamp(54px, 7.6vw, 108px);
+    font-weight: 900; letter-spacing: 8px; line-height: 1;
+    color: var(--gold);
+    text-shadow: 0 0 42px rgba(250, 208, 92, 0.40), 0 4px 18px rgba(0, 0, 0, 0.7);
+  }
+  .w-cd-clock.live-now { color: var(--ac-hi); text-shadow: 0 0 36px rgba(34, 197, 94, 0.45); }
+
+  /* Entry Link & Password Reveal Panel */
+  .entry-card {
+    z-index: 2; width: min(1140px, 90vw);
+    display: grid; grid-template-columns: 1fr auto; gap: 26px; align-items: center;
+    background: linear-gradient(135deg, rgba(13, 27, 48, 0.92), rgba(20, 18, 10, 0.88));
+    border: 1.8px solid rgba(250, 208, 92, 0.65);
+    border-radius: 16px; padding: 20px 28px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 40px rgba(250, 208, 92, 0.10);
+    transition: all 0.35s ease;
+  }
+  .entry-card.masked { display: none; }
+  .entry-left { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .entry-row-lbl {
+    font-size: 13px; color: var(--text-sub); letter-spacing: 1px; margin-bottom: 5px; font-weight: 600;
+  }
+  .entry-url-box {
+    background: rgba(8, 22, 44, 0.95); border: 1.5px solid rgba(56, 189, 248, 0.65);
+    border-radius: 10px; padding: 11px 18px;
+    font-family: var(--font-mono); font-size: clamp(18px, 2.0vw, 29px); font-weight: 700;
+    color: #fff; letter-spacing: 0.5px; word-break: break-all;
+  }
+  .entry-url-box .cid-hi { color: var(--cyan); }
+  .entry-code-row {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  }
+  .entry-code-box {
+    background: linear-gradient(90deg, rgba(48, 34, 8, 0.96), rgba(34, 24, 8, 0.96));
+    border: 2px solid var(--gold); border-radius: 12px;
+    padding: 8px 28px; display: inline-flex; align-items: center; gap: 16px;
+  }
+  .entry-code-tag { font-size: 14px; color: #fde68a; font-weight: 700; letter-spacing: 1px; }
+  .entry-code-val {
+    font-family: var(--font-mono); font-size: clamp(42px, 5.0vw, 70px);
+    font-weight: 900; color: var(--gold); letter-spacing: 10px;
+    text-shadow: 0 0 28px rgba(250, 208, 92, 0.50);
+  }
+  .entry-tip {
+    flex: 1; min-width: 240px;
+    background: rgba(127, 29, 29, 0.42); border: 1px solid rgba(248, 113, 113, 0.55);
+    border-radius: 10px; padding: 10px 14px; font-size: clamp(12px, 1.05vw, 15px);
+    color: #fef08a; line-height: 1.45; font-weight: 600;
+  }
+  .entry-qr {
+    background: #fff; padding: 10px; border-radius: 12px; border: 2px solid var(--gold);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .entry-qr img { width: clamp(120px, 15vh, 175px); height: auto; display: block; }
+  .entry-qr span {
+    margin-top: 6px; font-family: var(--font-mono); font-size: 12px;
+    font-weight: 800; color: #0b2545; letter-spacing: 1px;
+  }
+
+  /* Masked Check-In Notice (when invite code is hidden before contest start) */
+  .checkin-card {
+    z-index: 2; width: min(880px, 86vw); text-align: center;
+    background: rgba(13, 27, 48, 0.85); border: 1.4px solid rgba(56, 189, 248, 0.45);
+    border-radius: 14px; padding: 22px 32px;
+  }
+  .checkin-card.hidden { display: none; }
+  .checkin-card h3 { font-size: clamp(18px, 1.8vw, 26px); color: var(--gold); margin-bottom: 10px; letter-spacing: 2px; }
+  .checkin-card p { font-size: clamp(13px, 1.15vw, 17px); color: #dbeafe; line-height: 1.7; }
+
+  .w-footer {
+    z-index: 2; font-size: clamp(12px, 1.0vw, 15px); color: var(--text-sub);
+    letter-spacing: 2px; display: flex; align-items: center; gap: 18px;
+  }
+
+  /* ==================== VIEW 2: ICPC LIVE v3 x XCPCIO REGIONAL BROADCAST ==================== */
+  #liveView {
+    position: fixed; inset: 0; z-index: 5;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+  }
+  #liveView.active { opacity: 1; pointer-events: auto; }
+
+  /* Top Broadcast Header Bar (Ultra-Big Screen!) */
+  .broadcast-hdr {
+    height: 78px; flex-shrink: 0;
+    background: linear-gradient(90deg, #061224 0%, #0b1c36 50%, #061224 100%);
+    border-bottom: 2px solid rgba(250, 208, 92, 0.65);
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+    padding: 0 20px; gap: 22px; position: relative; z-index: 4;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  }
+  .hdr-brand { display: flex; align-items: center; gap: 9px; }
+  .hdr-brand img { height: 40px; width: auto; object-fit: contain; }
+  .hdr-title-blk { margin-left: 4px; }
+  .hdr-title { font-size: clamp(14px, 1.16vw, 19px); font-weight: 900; color: #fff; letter-spacing: 0.4px; white-space: nowrap; }
+  .hdr-sub { font-size: 11.5px; color: var(--cyan); letter-spacing: 0.8px; margin-top: 2px; font-weight: 600; }
+
+  /* Center Timeline Progress Bar (ICPC Live v3 signature!) */
+  .hdr-timeline { display: flex; flex-direction: column; gap: 6px; min-width: 210px; max-width: 520px; justify-self: center; width: 100%; }
+  .tl-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-sub); font-family: var(--font-mono); }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
+    border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 1px;
+    font-family: var(--font-ui);
+  }
+  .status-pill.live { background: rgba(22, 163, 74, 0.22); color: #4ade80; border: 1px solid #22c55e; }
+  .status-pill.frozen { background: rgba(37, 99, 235, 0.28); color: #93c5fd; border: 1px solid #3b82f6; }
+  .status-pill.pending { background: rgba(234, 179, 8, 0.22); color: var(--gold); border: 1px solid var(--gold-dim); }
+  .status-pill.ended { background: rgba(148, 163, 184, 0.20); color: #e2e8f0; border: 1px solid #64748b; }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulseDot 1.4s infinite; }
+  @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+
+  .tl-track {
+    position: relative; height: 10px; border-radius: 999px;
+    background: rgba(15, 29, 54, 0.95); border: 1px solid var(--border); overflow: hidden;
+  }
+  .tl-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #0284c7, #38bdf8, #22c55e);
+    transition: width 0.6s linear;
+  }
+  .tl-fill.frozen { background: linear-gradient(90deg, #1d4ed8, #3b82f6, #93c5fd); }
+  .tl-freeze-mark {
+    position: absolute; top: 0; bottom: 0; left: 80%; width: 2px;
+    background: var(--gold); box-shadow: 0 0 8px var(--gold);
+  }
+
+  /* Right Giant Clock */
+  .hdr-clock {
+    display: flex; align-items: center; gap: 14px; cursor: pointer;
+    background: rgba(8, 18, 36, 0.92); border: 1.5px solid var(--border-bright);
+    border-radius: 10px; padding: 7px 18px;
+  }
+  .clock-main { font-family: var(--font-mono); font-size: clamp(30px, 2.3vw, 42px); font-weight: 900; color: #fff; letter-spacing: 2px; line-height: 1; }
+  .clock-sub-col { display: flex; flex-direction: column; align-items: flex-end; font-family: var(--font-mono); }
+  .clock-sub-lbl { font-size: 11px; color: var(--text-sub); }
+  .clock-sub-val { font-size: 15px; color: var(--gold); font-weight: 800; }
+
+  /* ==================== MAIN TWO-COLUMN BROADCAST BODY ==================== */
+  .broadcast-body {
+    flex: 1; min-height: 0; display: grid;
+    grid-template-columns: minmax(0, 2.30fr) minmax(310px, 0.88fr);
+    gap: 12px; padding: 10px 12px; position: relative; z-index: 2;
+  }
+
+  /* LEFT PANEL: XCPCIO / ICPC Regional Scoreboard */
+  .board-panel {
+    background: rgba(8, 17, 34, 0.92); border: 1px solid var(--border);
+    border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .panel-bar {
+    height: 40px; flex-shrink: 0; padding: 0 14px;
+    background: rgba(12, 24, 46, 0.96); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .panel-title { font-size: 14px; font-weight: 800; color: var(--gold); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+  .panel-title .tag {
+    font-family: var(--font-mono); font-size: 11px; color: var(--cyan);
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 1px 8px; border-radius: 999px;
+  }
+  .seg-tabs { display: inline-flex; background: #050c19; border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  .seg-btn {
+    border: none; background: transparent; color: var(--text-sub); font-family: var(--font-ui);
+    font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 5px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-btn.active { background: #1d4ed8; color: #fff; }
+  .seg-btn:hover:not(.active) { color: #fff; }
+
+  .board-table-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .board-head {
+    display: grid; align-items: center; padding: 6px 10px;
+    background: #060f20; border-bottom: 1.5px solid var(--border-bright);
+    font-size: 11.5px; font-weight: 700; color: var(--text-sub);
+  }
+  .prob-hdr-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .prob-hdr-top { display: flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: #fff; }
+  .balloon-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 6px currentColor; }
+  .prob-hdr-stat { font-family: var(--font-mono); font-size: 10px; color: #64748b; }
+
+  .board-rows { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .board-rows::-webkit-scrollbar { display: none; }
+  .board-row {
+    display: grid; align-items: center; padding: 0 10px;
+    border-bottom: 1px solid rgba(29, 53, 87, 0.45);
+    position: relative; transition: background 0.25s ease;
+  }
+  .board-row:nth-child(odd) { background: var(--bg-row-odd); }
+  .board-row:nth-child(even) { background: var(--bg-row-even); }
+  .board-row.home-hi { background: linear-gradient(90deg, rgba(14, 52, 92, 0.55), transparent 55%); }
+  .board-row::before {
+    content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 4px; border-radius: 0 3px 3px 0;
+  }
+  .board-row.medal-GOLD::before { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .board-row.medal-SILVER::before { background: var(--silver); }
+  .board-row.medal-BRONZE::before { background: var(--bronze); }
+
+  .c-rank {
+    font-family: var(--font-mono); font-size: clamp(18px, 1.45vw, 25px); font-weight: 900; text-align: center;
+    color: #e2e8f0;
+  }
+  .medal-GOLD .c-rank { color: var(--gold); }
+  .medal-SILVER .c-rank { color: var(--silver); }
+  .medal-BRONZE .c-rank { color: var(--bronze); }
+
+  .c-team { display: flex; align-items: center; gap: 10px; min-width: 0; padding-right: 8px; }
+  .c-crest { width: clamp(30px, 2.2vw, 40px); height: clamp(30px, 2.2vw, 40px); border-radius: 50%; flex-shrink: 0; object-fit: contain; }
+  .c-team-txt { min-width: 0; display: flex; flex-direction: column; }
+  .c-team-name { font-size: clamp(14px, 1.15vw, 19px); font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-team-sub { font-size: clamp(10.5px, 0.8vw, 13px); color: #93c5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; font-weight: 600; }
+
+  .c-solved { font-family: var(--font-mono); font-size: clamp(19px, 1.55vw, 26px); font-weight: 900; text-align: center; color: #fff; }
+  .c-pen { font-family: var(--font-mono); font-size: clamp(14px, 1.1vw, 18px); font-weight: 800; text-align: center; color: #cbd5e1; }
+
+  .p-cell {
+    height: clamp(38px, 4.6vh, 52px); margin: 0 2px; border-radius: 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: var(--font-mono); line-height: 1.05;
+  }
+  .p-cell.untried { background: rgba(15, 29, 54, 0.42); color: #475569; font-size: 12px; font-weight: 700; }
+  .p-cell.ac { background: var(--ac-bg); border: 1px solid #22c55e; color: #fff; }
+  .p-cell.fb {
+    background: var(--fb-bg); border: 2px solid #34d399; color: #fef08a;
+    box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.4);
+  }
+  .p-cell.wa { background: rgba(185, 28, 28, 0.85); border: 1px solid #ef4444; color: #fee2e2; }
+  .p-cell.pend {
+    background: rgba(29, 78, 216, 0.88); border: 1px solid #60a5fa; color: #fff;
+    animation: pendPulse 1.8s infinite;
+  }
+  @keyframes pendPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.62; } }
+  .p-cell .p-top { font-size: clamp(12px, 0.95vw, 15px); font-weight: 900; }
+  .p-cell .p-min { font-size: clamp(9.5px, 0.72vw, 11.5px); opacity: 0.94; margin-top: 2px; font-weight: 700; }
+
+  /* RIGHT PANEL: ICPC Live v3 Signature "LIVE SUBMISSION QUEUE" */
+  .queue-panel {
+    background: rgba(8, 17, 34, 0.94); border: 1px solid var(--border);
+    border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  .fb-alert {
+    display: none; padding: 8px 14px;
+    background: linear-gradient(90deg, #064e3b, #0f766e, #064e3b);
+    border-bottom: 1.5px solid var(--gold);
+    color: #fef08a; font-size: 12.5px; font-weight: 800;
+    align-items: center; gap: 8px; animation: fbGlow 1.5s infinite alternate;
+  }
+  .fb-alert.show { display: flex; }
+  @keyframes fbGlow { from { box-shadow: inset 0 0 10px rgba(250, 208, 92, 0.2); } to { box-shadow: inset 0 0 22px rgba(250, 208, 92, 0.5); } }
+
+  .queue-list {
+    flex: 1; overflow-y: auto; padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 7px;
+    scrollbar-width: none;
+  }
+  .queue-list::-webkit-scrollbar { display: none; }
+
+  /* Iconic ICPC Live v3 Queue Row Card */
+  .q-card {
+    display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 10px;
+    background: linear-gradient(90deg, #0f1d36, #0b162b);
+    border: 1px solid rgba(46, 85, 133, 0.55); border-left: 4px solid #334155;
+    border-radius: 8px; padding: 8px 10px;
+    animation: qSlideIn 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .q-card.is-home {
+    border-left-color: var(--cyan);
+    background: linear-gradient(90deg, rgba(16, 46, 84, 0.92), rgba(11, 22, 43, 0.95));
+  }
+  .q-card.is-fb {
+    border-color: rgba(250, 208, 92, 0.75); border-left: 4px solid var(--gold);
+    background: linear-gradient(90deg, rgba(22, 54, 42, 0.95), rgba(34, 28, 10, 0.90));
+  }
+  @keyframes qSlideIn {
+    0% { opacity: 0; transform: translateY(-16px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .q-prob {
+    width: 40px; height: 40px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 19px; font-weight: 900;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+  .q-mid { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .q-team-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .q-rank {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 900;
+    color: var(--gold); background: rgba(250, 208, 92, 0.14);
+    padding: 1px 6px; border-radius: 4px; flex-shrink: 0;
+  }
+  .q-home-tag {
+    font-size: 10.5px; font-weight: 900; color: #082f49; background: var(--cyan);
+    padding: 0 6px; border-radius: 4px; flex-shrink: 0;
+  }
+  .q-name { font-size: clamp(13.5px, 1.0vw, 16px); font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q-meta {
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text-sub);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Iconic ICPC Live v3 Verdict Badge */
+  .q-verdict {
+    min-width: 96px; text-align: center; padding: 7px 11px; border-radius: 7px;
+    font-family: var(--font-mono); font-size: 12.5px; font-weight: 900; letter-spacing: 0.5px;
+    color: #fff; position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .v-ac { background: linear-gradient(135deg, #16a34a, #15803d); box-shadow: 0 0 12px rgba(34, 197, 94, 0.35); }
+  .v-fb { background: linear-gradient(135deg, #eab308, #16a34a); color: #052e16; box-shadow: 0 0 14px rgba(250, 208, 92, 0.5); }
+  .v-wa { background: linear-gradient(135deg, #dc2626, #991b1b); }
+  .v-ce { background: #475569; color: #e2e8f0; }
+  .v-pend {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  }
+  .v-pend::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(255,255,255,0.0) 0px, rgba(255,255,255,0.0) 8px,
+      rgba(255,255,255,0.22) 8px, rgba(255,255,255,0.22) 16px
+    );
+    background-size: 32px 32px;
+    animation: judgeScan 0.8s linear infinite;
+  }
+  @keyframes judgeScan { from { background-position: 0 0; } to { background-position: 32px 0; } }
+
+  .queue-stats {
+    height: 44px; flex-shrink: 0; padding: 0 12px;
+    background: #060f20; border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; text-align: center;
+  }
+  .qs-item { display: flex; flex-direction: column; }
+  .qs-val { font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: #fff; }
+  .qs-lbl { font-size: 9.5px; color: var(--text-sub); }
+
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--text-sub); gap: 10px; padding: 30px; text-align: center;
+  }
+  .empty-state h4 { color: var(--gold); font-size: 17px; }
+  .empty-state p { font-size: 13px; line-height: 1.6; max-width: 440px; }
+
+  /* ==================== SUBTLE AUTO-FADING OPERATOR DOCK ==================== */
+  .op-dock {
+    position: fixed; right: 16px; bottom: 14px; z-index: 50;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(6, 15, 32, 0.88); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 999px; padding: 5px 10px; backdrop-filter: blur(8px);
+    opacity: 0.14; transition: opacity 0.25s ease;
+  }
+  .op-dock:hover, body.mouse-active .op-dock { opacity: 0.96; }
+  .op-btn {
+    border: none; background: rgba(30, 58, 108, 0.65); color: #e2e8f0;
+    font-family: var(--font-ui); font-size: 11.5px; font-weight: 700;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+  }
+  .op-btn:hover { background: #2563eb; color: #fff; }
+  .op-btn.on { background: #16a34a; color: #fff; }
+  .op-btn.gold { background: #ca8a04; color: #050a14; }
+
+  /* ==================== SETTINGS MODAL ==================== */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 100; background: rgba(2, 6, 16, 0.78);
+    display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: min(600px, 92vw); background: #0b162a; border: 1.5px solid var(--border-bright);
+    border-radius: 14px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+  }
+  .modal h3 { font-size: 18px; color: var(--gold); margin-bottom: 14px; }
+  .f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .f-grp { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .f-grp.full { grid-column: 1 / -1; }
+  .f-grp label { font-size: 12px; color: #cbd5e1; font-weight: 600; }
+  .f-grp input, .f-grp textarea {
+    background: #050c19; border: 1px solid var(--border-bright); border-radius: 8px;
+    color: #fff; padding: 8px 10px; font-family: var(--font-mono); font-size: 12.5px;
+    outline: none;
+  }
+  .f-grp input:focus, .f-grp textarea:focus { border-color: var(--cyan); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+  .m-btn {
+    border: none; border-radius: 8px; padding: 8px 18px; font-family: var(--font-ui);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .m-btn.cancel { background: #334155; color: #e2e8f0; }
+  .m-btn.save { background: #16a34a; color: #fff; }
+</style>
+</head>
+<body>
+  <div class="stage-bg"></div>
+  <div class="stage-wave"></div>
+
+  <!-- ==================== VIEW 1: 赛前欢迎 & 入口密码大屏 ==================== -->
+  <section id="welcomeView">
+    <div class="welcome-frame"></div>
+
+    <div class="w-logos" id="welcomeLogos" style="display:none"></div>
+
+    <div class="w-hero">
+      <h1 class="w-title" id="welcomeTitle">2026年大学生<span>程序设计竞赛</span></h1>
+      <div class="w-sub" id="welcomeSub">ICPC / CCPC Style Regional Broadcast</div>
+      <div class="w-en">NOWCODER XCPC LIVE SCOREBOARD &amp; SUBMISSION STREAM</div>
+    </div>
+
+    <div class="w-countdown-wrap">
+      <div class="w-cd-label" id="wCdLabel">距离正式开赛倒计时</div>
+      <div class="w-cd-clock" id="wCdClock">--:--:--</div>
+    </div>
+
+    <!-- 比赛链接 & 邀请码公布卡片（按 L 键可一键隐藏/显露！） -->
+    <div class="entry-card" id="entryCard">
+      <div class="entry-left">
+        <div>
+          <div class="entry-row-lbl">牛客竞赛正式比赛网址（请在机位浏览器中输入）</div>
+          <div class="entry-url-box" id="entryUrlBox">
+            https://ac.nowcoder.com/acm/contest/<span class="cid-hi">145170</span>
+          </div>
+        </div>
+        <div class="entry-code-row">
+          <div class="entry-code-box" id="entryCodeBox">
+            <span class="entry-code-tag">比赛邀请码</span>
+            <span class="entry-code-val" id="entryCodeVal">待公布</span>
+          </div>
+          <div class="entry-tip" id="entryTip">
+            ★ 赛场提醒：请确认牛客账号中的学校与队名信息正确<br/>
+            按 <strong>S</strong> 键可配置比赛 ID、邀请码、标题与本校筛选规则
+          </div>
+        </div>
+      </div>
+      <div class="entry-qr" id="entryQrBox" style="display:none">
+        <img id="entryQrImg" src="" alt="比赛二维码" />
+        <span id="qrCidTxt">CONTEST 145170</span>
+      </div>
+    </div>
+
+    <!-- 隐藏邀请码时显示的检录欢迎卡（赛前入场使用） -->
+    <div class="checkin-card hidden" id="checkinCard">
+      <h3>欢 迎 各 位 参 赛 同 学 入 场</h3>
+      <p>
+        请携带有效证件完成检录，对号入座，并将手机、智能手表、耳机、U盘等电子设备按赛场规定妥善封存。<br/>
+        <strong>比赛链接与邀请码将于赛前统一公布</strong>，预祝各位同学取得理想成绩！
+      </p>
+    </div>
+
+    <div class="w-footer" id="welcomeFooter">
+      <span>现场赛实时榜单与滚动提交大屏</span>
+      <span>·</span>
+      <span>按 S 配置赛事信息</span>
+      <span>·</span>
+      <span>按 L 切换邀请码显示</span>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: ICPC LIVE v3 x XCPCIO 区域赛直播大屏 ==================== -->
+  <section id="liveView">
+    <header class="broadcast-hdr">
+      <div class="hdr-brand">
+        <div id="hdrLogos" style="display:flex;align-items:center;gap:9px"></div>
+        <div class="hdr-title-blk">
+          <div class="hdr-title" id="hdrTitle">2026年大学生程序设计竞赛</div>
+          <div class="hdr-sub" id="hdrSub">ICPC / CCPC Style Regional Broadcast · LIVE SCOREBOARD</div>
+        </div>
+      </div>
+
+      <div class="hdr-timeline">
+        <div class="tl-meta">
+          <span class="status-pill pending" id="liveStatusPill"><span class="pulse-dot"></span><span id="liveStatusTxt">赛前等待</span></span>
+          <span id="tlRangeTxt">--:-- — --:-- · 封榜</span>
+        </div>
+        <div class="tl-track">
+          <div class="tl-fill" id="tlFill"></div>
+          <div class="tl-freeze-mark" title="封榜线"></div>
+        </div>
+      </div>
+
+      <div class="hdr-clock" id="clockToggle" title="点击切换 已进行 / 剩余时间">
+        <div class="clock-main" id="liveClockMain">00:00:00</div>
+        <div class="clock-sub-col">
+          <span class="clock-sub-lbl" id="liveClockSubLbl">距离结束</span>
+          <span class="clock-sub-val" id="liveClockSubVal">05:00:00</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="broadcast-body">
+      <!-- LEFT: Real-Time Scoreboard -->
+      <section class="board-panel">
+        <div class="panel-bar">
+          <div class="panel-title">
+            <span>实 时 排 名 榜</span>
+            <span class="tag" id="boardScopeBadge">全站总榜</span>
+            <span class="tag" id="boardSyncBadge" style="color:#94a3b8;border-color:#334155;">等待同步</span>
+          </div>
+          <div class="seg-tabs">
+            <button class="seg-btn" id="scopeHomeBtn" onclick="setBoardScope('home')">本校筛选</button>
+            <button class="seg-btn active" id="scopeAllBtn" onclick="setBoardScope('all')">全站总榜</button>
+          </div>
+        </div>
+        <div class="board-table-wrap">
+          <div class="board-head" id="boardHead"></div>
+          <div class="board-rows" id="boardRows">
+            <div class="empty-state">
+              <h4>等待比赛开始或拉取数据</h4>
+              <p>开赛后将自动实时刷新榜单。你也可以点击右下角 <strong>「模拟演示」</strong> 预览区域赛实时榜单与滚动提交效果。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ICPC Live v3 Scrolling Submission Queue -->
+      <section class="queue-panel">
+        <div class="panel-bar">
+          <div class="panel-title">
+            <span>实 时 滚 动 提 交</span>
+            <span class="tag" id="queueCountTag">0</span>
+          </div>
+          <div class="seg-tabs">
+            <button class="seg-btn active" id="qFiltAll" onclick="setQueueFilter('all')">全部</button>
+            <button class="seg-btn" id="qFiltHome" onclick="setQueueFilter('home')">仅本校</button>
+            <button class="seg-btn" id="qFiltAc" onclick="setQueueFilter('ac')">仅AC</button>
+          </div>
+        </div>
+
+        <div class="fb-alert" id="fbAlertBar">
+          <span>★</span>
+          <span id="fbAlertTxt">FIRST BLOOD!</span>
+        </div>
+
+        <div class="queue-list" id="queueList">
+          <div class="empty-state">
+            <h4>等待选手提交代码...</h4>
+            <p>比赛开始后，每一次提交的实时评测结果（AC / 首杀 / WA / TLE / 评测中）将按 ICPC 区域赛样式在此动态滚动显示。</p>
+          </div>
+        </div>
+
+        <div class="queue-stats">
+          <div class="qs-item"><span class="qs-val" id="qsTotal">0</span><span class="qs-lbl">总提交</span></div>
+          <div class="qs-item"><span class="qs-val" style="color:#4ade80" id="qsAc">0</span><span class="qs-lbl">通过 AC</span></div>
+          <div class="qs-item"><span class="qs-val" style="color:#38bdf8" id="qsRate">0%</span><span class="qs-lbl">通过率</span></div>
+          <div class="qs-item"><span class="qs-val" style="color:#fad05c" id="qsFreeze">--:--</span><span class="qs-lbl" id="qsFreezeLbl">距封榜</span></div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <!-- Subtle Auto-Fading Operator Control Dock -->
+  <div class="op-dock" id="opDock">
+    <button class="op-btn gold" id="btnSwitchView" onclick="toggleMainView()">切换直播榜 (1/2)</button>
+    <button class="op-btn on" id="btnToggleCode" onclick="toggleRevealCode()">隐藏邀请码 (L)</button>
+    <button class="op-btn" id="btnDemo" onclick="toggleDemoMode()">模拟演示 (M)</button>
+    <button class="op-btn" onclick="openSettings()">设置/Cookie (S)</button>
+    <button class="op-btn on" id="btnFs" onclick="toggleFullscreen()">全屏演示 (双击顶栏)</button>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <h3>赛场实时大屏设置</h3>
+      <div class="f-grid">
+        <div class="f-grp">
+          <label>牛客比赛 ID</label>
+          <input id="cfgCid" value="145170" />
+        </div>
+        <div class="f-grp">
+          <label>比赛邀请码（可选，显示在欢迎屏）</label>
+          <input id="cfgCode" value="" placeholder="公开赛可留空" />
+        </div>
+        <div class="f-grp full">
+          <label>比赛主标题（显示在欢迎屏与直播顶栏）</label>
+          <input id="cfgTitle" value="2026年大学生程序设计竞赛" />
+        </div>
+        <div class="f-grp">
+          <label>副标题</label>
+          <input id="cfgSub" value="ICPC / CCPC Style Regional Broadcast" />
+        </div>
+        <div class="f-grp">
+          <label>欢迎屏底部信息（日期 / 考场等）</label>
+          <input id="cfgVenue" value="现场赛实时榜单与滚动提交大屏" />
+        </div>
+        <div class="f-grp">
+          <label>本校筛选（学校名称精确/包含匹配）</label>
+          <input id="cfgSchool" value="" placeholder="留空默认显示全站总榜，如 星辰科技大学" />
+        </div>
+        <div class="f-grp">
+          <label>本校队名前缀（可选，逗号分隔）</label>
+          <input id="cfgPrefix" value="" placeholder="如 XCKJ_, 2026_" />
+        </div>
+        <div class="f-grp">
+          <label>本校标签简称（显示在右侧提交卡片）</label>
+          <input id="cfgTag" value="本校" />
+        </div>
+        <div class="f-grp">
+          <label>刷新间隔（秒，建议 6-10 秒）</label>
+          <input id="cfgPoll" type="number" min="4" max="60" value="8" />
+        </div>
+        <div class="f-grp full">
+          <label>管理员 Cookie（公开赛建议留空！封榜期请勿在大屏填管理员 Cookie；若填写，封榜后本大屏将自动本地遮蔽防剧透）</label>
+          <textarea id="cfgCookie" rows="3" placeholder="留空即可：支持无 Cookie 公开拉取榜单，并在 status-list 不可见时自动从榜单增量生成滚动提交"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="m-btn" style="background:#1e3a8a;color:#dbeafe" onclick="loadRealTestContest('145170','all')">真爬取测试 (公开赛145170)</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="m-btn cancel" onclick="closeSettings()">取消</button>
+          <button class="m-btn save" onclick="saveSettings()">保存并立即刷新</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== DYNAMIC ASSETS, OPTIONAL LOCAL ROSTER & BALLOON PALETTE ====================
+const DEMO_ROSTER = [
+  { code: 't01', name: '星辰_破晓之刃', members: '队员A · 队员B · 队员C', seat: 'A301-01' },
+  { code: 't02', name: 'XCKJ_逆风翻盘队', members: '队员D · 队员E · 队员F', seat: 'A301-02' },
+  { code: 't03', name: '星辰_图灵机的猫', members: '队员G · 队员H · 队员I', seat: 'A301-03' },
+  { code: 't04', name: '星辰_算法炼金术士', members: '队员J · 队员K · 队员L', seat: 'A301-04' },
+  { code: 't05', name: 'XCKJ_线段树爱好者', members: '队员M · 队员N', seat: 'A301-05' },
+  { code: 't06', name: '星辰_红黑树不红', members: '队员O · 队员P · 队员Q', seat: 'A301-06' },
+  { code: 't07', name: '星辰_今天一定不WA', members: '队员R · 队员S', seat: 'A301-07' },
+  { code: 't08', name: 'XCKJ_二分答案信仰', members: '队员T · 队员U · 队员V', seat: 'A301-08' },
+];
+
+let LOCAL_ROSTER = [];
+let BRAND_LOGOS = [];
+let SCHOOL_CREST = '';
+let QR_IMG = '';
+
+const BALLOON_COLORS = [
+  '#EF4444', '#3B82F6', '#22C55E', '#EAB308', '#F97316', '#A855F7',
+  '#EC4899', '#06B6D4', '#E2E8F0', '#14B8A6', '#84CC16', '#F43F5E', '#6366F1'
+];
+
+let CONTEST_START_MS = Date.now() - 30 * 60 * 1000;
+let CONTEST_END_MS   = CONTEST_START_MS + 5 * 3600 * 1000;
+let FREEZE_DURATION_MS = 3600 * 1000;
+let FREEZE_MS        = CONTEST_END_MS - FREEZE_DURATION_MS;
+let serverClockOffsetMs = 0; // Nowcoder server clock - local PC clock (immune to classroom clock drift!)
+
+let cfg = {
+  contestId: '145170',
+  contestTitle: '2026年大学生程序设计竞赛',
+  contestSubtitle: 'ICPC / CCPC Style Regional Broadcast',
+  venueFooter: '现场赛实时榜单与滚动提交大屏',
+  inviteCode: '',
+  contestUrl: 'https://ac.nowcoder.com/acm/contest/145170',
+  schoolExact: '',
+  schoolTag: '本校',
+  userPrefix: '',
+  cookie: '',
+  pollSeconds: 8,
+};
+
+let state = {
+  view: 'welcome',          // 'welcome' | 'live'
+  autoSwitchedAtStart: false,
+  revealCode: true,         // Show link + invite code on welcome screen
+  boardScope: 'all',        // 'home' | 'all'
+  queueFilter: 'all',       // 'all' | 'home' | 'ac'
+  clockShowRem: false,
+  demoMode: false,
+  isPolling: false,
+  pollGen: 0,
+  lastPreContestMetaTs: 0,
+  lastMaxVisible: 12,
+  problems: [],
+  allTeams: [],
+  frozenTeamsSnapshot: null, // Client-side freeze shield if Admin Cookie is present during freeze!
+  submissions: [],
+  homeSubBuffer: [],         // Rolling buffer so '仅本校' queue never goes blank in busy bursts!
+  prevRankCells: new Map(),  // Fallback delta tracker when live contest hides status-list from non-admin guests!
+  rankDerivedSubs: [],
+  rankSeeded: false,
+  subFeedSource: 'status',   // 'status' | 'rank_delta'
+  totalStatusCount: 0,
+  seenSubIds: new Set(),
+  knownFirstBloods: new Set(),
+  lastErr: '',
+  autoPageOffset: 0,
+  savedRealClock: null,
+};
+
+function cleanCookieJs(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/(?:^|\n)\s*cookie\s*[:：\t\r\n]+\s*([^\r\n]+)/i);
+  if (m && m[1]) s = m[1].trim();
+  s = s.replace(/[\r\n\t]+/g, ' ').trim();
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code >= 32 && code <= 126) out += s[i];
+  }
+  return out.trim();
+}
+
+function normName(s) {
+  return String(s || '')
+    .replace(/^[【\[][^】\]]{1,8}[】\]]\s*/, '')
+    .replace(/[（\(][^）\)]{1,12}队[）\)]/ig, '')
+    .replace(/[\s·•\.\-_—，,。]+/g, '')
+    .toLowerCase();
+}
+function cleanTeamDisplay(s) {
+  return String(s || '').replace(/^[【\[][^】\]]{1,8}[】\]]\s*/, '').trim() || String(s || '');
+}
+function matchRoster(userName) {
+  const nk = normName(userName);
+  if (!nk) return null;
+  const activeRoster = state.demoMode ? DEMO_ROSTER : LOCAL_ROSTER;
+  for (const r of activeRoster) {
+    const rn = normName(r.name);
+    if (rn === nk || (rn.length >= 2 && nk.includes(rn))) {
+      return r;
+    }
+  }
+  return null;
+}
+function hasHomeRule() {
+  if (state.demoMode) return true;
+  return Boolean((cfg.schoolExact || '').trim() || (cfg.userPrefix || '').trim());
+}
+function isHomeTeam(school, userName) {
+  const sch = String(school || '').trim();
+  const un = String(userName || '').trim();
+  const targetSch = state.demoMode ? '星辰科技大学' : (cfg.schoolExact || '').trim();
+  if (targetSch) {
+    if (sch === targetSch || sch.toLowerCase().includes(targetSch.toLowerCase())) return true;
+    // Never hijack teams that explicitly belong to a different university!
+    if (sch) return false;
+  }
+  const prefixes = (cfg.userPrefix || '').split(/[,，;\n]+/).map(x => x.trim()).filter(Boolean);
+  for (const p of prefixes) {
+    if (un.toLowerCase().startsWith(p.toLowerCase()) || un.includes(p)) return true;
+  }
+  if (!sch && matchRoster(un)) return true;
+  return false;
+}
+
+function fmtHMS(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+function fmtHM(d) {
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function fmtMM(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000));
+  return `${m}`;
+}
+function normTsMs(v) {
+  const n = Number(v || 0);
+  return (n > 0 && n < 1e11) ? n * 1000 : n;
+}
+function contrastText(hex) {
+  const c = hex.replace('#','');
+  const r = parseInt(c.slice(0,2),16), g = parseInt(c.slice(2,4),16), b = parseInt(c.slice(4,6),16);
+  return (0.299*r + 0.587*g + 0.114*b) > 160 ? '#09090b' : '#ffffff';
+}
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// ==================== VIEW & CONTROL LOGIC ====================
+function applyView() {
+  const wv = document.getElementById('welcomeView');
+  const lv = document.getElementById('liveView');
+  const btn = document.getElementById('btnSwitchView');
+  if (state.view === 'welcome') {
+    wv.classList.remove('hidden');
+    lv.classList.remove('active');
+    btn.textContent = '切换直播榜 (2)';
+  } else {
+    wv.classList.add('hidden');
+    lv.classList.add('active');
+    btn.textContent = '返回欢迎屏 (1)';
+  }
+  const ec = document.getElementById('entryCard');
+  const cc = document.getElementById('checkinCard');
+  const bc = document.getElementById('btnToggleCode');
+  if (state.revealCode) {
+    ec.classList.remove('masked');
+    cc.classList.add('hidden');
+    bc.textContent = '隐藏邀请码 (L)';
+    bc.classList.add('on');
+  } else {
+    ec.classList.add('masked');
+    cc.classList.remove('hidden');
+    bc.textContent = '公布邀请码 (L)';
+    bc.classList.remove('on');
+  }
+}
+
+function toggleMainView() {
+  state.view = state.view === 'welcome' ? 'live' : 'welcome';
+  if (state.view === 'welcome' && currentNowMs() >= CONTEST_START_MS) {
+    state.autoSwitchedAtStart = true; // User intentionally went back after contest start
+  }
+  applyView();
+}
+function toggleRevealCode() {
+  state.revealCode = !state.revealCode;
+  applyView();
+}
+function setBoardScope(sc) {
+  if (sc === 'home' && !hasHomeRule()) {
+    sc = 'all';
+    const syncEl = document.getElementById('boardSyncBadge');
+    if (syncEl) {
+      syncEl.textContent = '请先按 S 配置本校学校/前缀';
+      syncEl.style.color = '#fad05c';
+    }
+  }
+  state.boardScope = sc;
+  state.autoPageOffset = 0;
+  document.getElementById('scopeHomeBtn').classList.toggle('active', sc === 'home');
+  document.getElementById('scopeAllBtn').classList.toggle('active', sc === 'all');
+  renderScoreboard();
+}
+function setQueueFilter(fl) {
+  state.queueFilter = fl;
+  document.getElementById('qFiltAll').classList.toggle('active', fl === 'all');
+  document.getElementById('qFiltHome').classList.toggle('active', fl === 'home');
+  document.getElementById('qFiltAc').classList.toggle('active', fl === 'ac');
+  renderQueue();
+}
+function toggleFullscreen() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch?.(() => {});
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen)?.call(document)?.catch?.(() => {});
+  }
+}
+document.querySelector('.broadcast-hdr')?.addEventListener('dblclick', toggleFullscreen);
+document.getElementById('welcomeView')?.addEventListener('dblclick', toggleFullscreen);
+window.addEventListener('resize', () => { if (state.view === 'live') renderScoreboard(); });
+
+// ==================== LIVE CLOCK & TIMELINE TICK ====================
+let demoClockOffsetMs = 0;
+function currentNowMs() {
+  if (state.demoMode) {
+    return CONTEST_START_MS + 92 * 60 * 1000 + demoClockOffsetMs; // Demo starts at 01:32:00 into contest
+  }
+  return Date.now() + serverClockOffsetMs;
+}
+
+function tickClock() {
+  if (state.demoMode) demoClockOffsetMs += 1000;
+  const now = currentNowMs();
+  const totalDur = Math.max(1, CONTEST_END_MS - CONTEST_START_MS);
+  const startDt = new Date(CONTEST_START_MS);
+  const endDt = new Date(CONTEST_END_MS);
+  const frzDt = new Date(FREEZE_MS);
+  const hasFreeze = FREEZE_DURATION_MS > 0 && FREEZE_MS > CONTEST_START_MS && FREEZE_MS < CONTEST_END_MS;
+  document.getElementById('tlRangeTxt').textContent = hasFreeze
+    ? `${fmtHM(startDt)} — ${fmtHM(endDt)} · ${fmtHM(frzDt)} 封榜`
+    : `${fmtHM(startDt)} — ${fmtHM(endDt)} · 不封榜`;
+  const frzPct = Math.max(5, Math.min(98, ((FREEZE_MS - CONTEST_START_MS) / totalDur) * 100));
+  const frzMark = document.querySelector('.tl-freeze-mark');
+  if (frzMark) {
+    frzMark.style.display = hasFreeze ? '' : 'none';
+    if (hasFreeze) frzMark.style.left = frzPct.toFixed(1) + '%';
+  }
+
+  // Welcome Countdown
+  const wClk = document.getElementById('wCdClock');
+  const wLbl = document.getElementById('wCdLabel');
+  if (now < CONTEST_START_MS) {
+    wLbl.textContent = `距离 ${fmtHM(startDt)} 正式开赛倒计时`;
+    wClk.textContent = fmtHMS(CONTEST_START_MS - now);
+    wClk.classList.remove('live-now');
+  } else if (now <= CONTEST_END_MS) {
+    wLbl.textContent = '比赛已正式开始 · 已进行';
+    wClk.textContent = fmtHMS(now - CONTEST_START_MS);
+    wClk.classList.add('live-now');
+    // Guaranteed one-shot auto-transition to Live Board at contest start (even if operator tested demo earlier!)
+    if (!state.demoMode && !state.autoSwitchedAtStart && state.view === 'welcome') {
+      state.autoSwitchedAtStart = true;
+      state.view = 'live';
+      applyView();
+      pollLiveNowcoder();
+    }
+  } else {
+    wLbl.textContent = '正式比赛已结束';
+    wClk.textContent = fmtHMS(totalDur);
+    wClk.classList.remove('live-now');
+  }
+
+  // Live Broadcast Header Clock + Progress Timeline
+  const pill = document.getElementById('liveStatusPill');
+  const pTxt = document.getElementById('liveStatusTxt');
+  const tlFill = document.getElementById('tlFill');
+  const cMain = document.getElementById('liveClockMain');
+  const cSubL = document.getElementById('liveClockSubLbl');
+  const cSubV = document.getElementById('liveClockSubVal');
+  const qsFrz = document.getElementById('qsFreeze');
+  const qsFrzL = document.getElementById('qsFreezeLbl');
+
+  if (now < CONTEST_START_MS) {
+    pill.className = 'status-pill pending';
+    pTxt.textContent = '赛前等待';
+    tlFill.style.width = '0%';
+    tlFill.classList.remove('frozen');
+    cMain.textContent = fmtHMS(CONTEST_START_MS - now);
+    cSubL.textContent = '距离开赛';
+    cSubV.textContent = `${fmtHM(startDt)} 开始`;
+    if (hasFreeze) {
+      qsFrz.textContent = fmtHMS(FREEZE_MS - CONTEST_START_MS).slice(0, 5);
+      qsFrzL.textContent = '开赛后封榜';
+    } else {
+      qsFrz.textContent = '不封榜';
+      qsFrzL.textContent = '全程滚榜';
+    }
+  } else if (now <= CONTEST_END_MS) {
+    const elapsed = now - CONTEST_START_MS;
+    const rem = CONTEST_END_MS - now;
+    const pct = Math.min(100, (elapsed / totalDur) * 100);
+    const isFrozen = hasFreeze && now >= FREEZE_MS;
+    pill.className = isFrozen ? 'status-pill frozen' : 'status-pill live';
+    pTxt.textContent = isFrozen ? '已封榜 FROZEN' : '进行中 LIVE';
+    tlFill.style.width = pct.toFixed(2) + '%';
+    tlFill.classList.toggle('frozen', isFrozen);
+    if (state.clockShowRem) {
+      cMain.textContent = fmtHMS(rem);
+      cSubL.textContent = '已进行';
+      cSubV.textContent = fmtHMS(elapsed);
+    } else {
+      cMain.textContent = fmtHMS(elapsed);
+      cSubL.textContent = '剩余时间';
+      cSubV.textContent = fmtHMS(rem);
+    }
+    if (!hasFreeze) {
+      qsFrz.textContent = '不封榜';
+      qsFrzL.textContent = '全程开放';
+    } else if (isFrozen) {
+      qsFrz.textContent = '已封榜';
+      qsFrzL.textContent = `最后${Math.max(1, Math.round(FREEZE_DURATION_MS / 60000))}分钟`;
+    } else {
+      qsFrz.textContent = fmtHMS(FREEZE_MS - now).slice(0, 5);
+      qsFrzL.textContent = `距${fmtHM(frzDt)}封榜`;
+    }
+  } else {
+    pill.className = 'status-pill ended';
+    pTxt.textContent = '比赛已结束';
+    tlFill.style.width = '100%';
+    cMain.textContent = fmtHMS(totalDur);
+    cSubL.textContent = '状态';
+    cSubV.textContent = '已结束';
+    qsFrz.textContent = '已结束';
+    qsFrzL.textContent = '准备滚榜';
+  }
+}
+
+document.getElementById('clockToggle').addEventListener('click', () => {
+  state.clockShowRem = !state.clockShowRem;
+  tickClock();
+});
+
+// ==================== NOWCODER LIVE DATA POLLING ====================
+async function apiGet(params) {
+  const qs = new URLSearchParams(params).toString();
+  const headers = {};
+  const cleanCk = cleanCookieJs(cfg.cookie);
+  if (cleanCk) headers['X-NC-Cookie'] = cleanCk;
+  const r = await fetch(`/api/nowcoder?${qs}`, { headers });
+  return await r.json();
+}
+
+async function fetchContestMeta() {
+  const reqCid = cfg.contestId;
+  try {
+    const m = await apiGet({ type: 'meta', id: reqCid });
+    if (cfg.contestId !== reqCid || state.demoMode) return;
+    if (m && typeof m.freezeMinute === 'number' && m.freezeMinute >= 0) {
+      FREEZE_DURATION_MS = Number(m.freezeMinute) * 60 * 1000;
+      FREEZE_MS = CONTEST_END_MS - FREEZE_DURATION_MS;
+    }
+    if (m && m.startTime > 0 && m.endTime > m.startTime) {
+      CONTEST_START_MS = normTsMs(m.startTime);
+      CONTEST_END_MS = normTsMs(m.endTime);
+      FREEZE_MS = CONTEST_END_MS - FREEZE_DURATION_MS;
+    }
+    if (m && m.serverNow > 1_600_000_000_000) {
+      serverClockOffsetMs = m.serverNow - Date.now();
+    }
+  } catch (e) {}
+}
+
+async function pollLiveNowcoder() {
+  if (state.demoMode || state.isPolling) return;
+  state.isPolling = true;
+  const myGen = state.pollGen;
+  const reqCid = cfg.contestId;
+  const syncEl = document.getElementById('boardSyncBadge');
+  try {
+    // 1. Fetch Rank Data
+    const rankP1 = await apiGet({ type: 'rank', id: reqCid, page: 1 });
+    if (state.pollGen !== myGen || cfg.contestId !== reqCid || state.demoMode) return;
+    if (rankP1.code !== 0) {
+      const msg = rankP1.msg || '等待开赛';
+      const notStarted = msg.includes('尚未开始') || msg.includes('未开始');
+      state.lastErr = msg;
+      if (notStarted) {
+        // Throttle pre-contest meta/participants crawl to every 35s so server stays snappy!
+        const nowReal = Date.now();
+        if (nowReal - state.lastPreContestMetaTs > 35000) {
+          state.lastPreContestMetaTs = nowReal;
+          await fetchContestMeta();
+          if (state.pollGen !== myGen || cfg.contestId !== reqCid) return;
+          let preTeams = [];
+          if (cleanCookieJs(cfg.cookie)) {
+            try {
+              const pr1 = await apiGet({ type: 'participants', id: reqCid, page: 1 });
+              if (pr1 && pr1.code === 0 && pr1.data && Array.isArray(pr1.data.rows)) {
+                const totalP = Math.min(8, Number(pr1.data.pageCount || 1));
+                const allRows = [...pr1.data.rows];
+                for (let pg = 2; pg <= totalP; pg++) {
+                  const px = await apiGet({ type: 'participants', id: reqCid, page: pg });
+                  if (px && px.code === 0 && px.data && Array.isArray(px.data.rows)) allRows.push(...px.data.rows);
+                }
+                const seenU = new Set();
+                preTeams = allRows.map((r, idx) => {
+                  const uid = Number(r.subjectId || r.userId || r.uid || 0);
+                  if (!uid || seenU.has(uid)) return null;
+                  seenU.add(uid);
+                  const info = r.info || {};
+                  const cmt = String(info.comment || '').trim();
+                  const nm = (cmt && !['无','暂无','-','—'].includes(cmt)) ? cmt : String(r.name || `UID_${uid}`).trim();
+                  return {
+                    uid, userName: nm, school: String(info.school || '').trim(),
+                    ranking: idx + 1, solved: 0, penaltyMin: 0,
+                    isStar: String(r.participationType || '').toUpperCase() === 'STAR',
+                    scores: [],
+                  };
+                }).filter(Boolean);
+              }
+            } catch (e) {}
+          }
+          if (state.pollGen !== myGen || cfg.contestId !== reqCid) return;
+          if (preTeams.length > 0) {
+            state.allTeams = preTeams;
+            if (!state.problems.length) {
+              state.problems = ['A','B','C','D','E','F','G','H','I','J','K','L','M'].map((ch, i) => ({
+                problemId: 9000 + i, index: ch, ac: 0, sub: 0, color: BALLOON_COLORS[i % BALLOON_COLORS.length],
+              }));
+            }
+            syncEl.textContent = `未开赛 · 已实时预爬 ${preTeams.length} 支牛客报名队`;
+            syncEl.style.color = '#38bdf8';
+          } else {
+            state.allTeams = [];
+            syncEl.textContent = `已连接牛客 #${reqCid} · ${fmtHM(new Date(CONTEST_START_MS))} 开赛后自动实时爬取`;
+            syncEl.style.color = '#fad05c';
+          }
+          renderScoreboard();
+          renderQueue();
+        }
+        return;
+      }
+      syncEl.textContent = msg;
+      syncEl.style.color = '#fad05c';
+      return;
+    }
+
+    const d1 = rankP1.data || {};
+    const bi = d1.basicInfo || {};
+    if (bi.contestBeginTime) CONTEST_START_MS = normTsMs(bi.contestBeginTime);
+    if (bi.contestEndTime) {
+      CONTEST_END_MS = normTsMs(bi.contestEndTime);
+      FREEZE_MS = CONTEST_END_MS - FREEZE_DURATION_MS;
+    }
+
+    const rawProbs = d1.problemData || [];
+    state.problems = rawProbs.map((p, idx) => ({
+      problemId: Number(p.problemId),
+      index: String(p.name || String.fromCharCode(65 + idx)),
+      ac: Number(p.acceptedCount || 0),
+      sub: Number(p.submitCount || 0),
+      color: BALLOON_COLORS[idx % BALLOON_COLORS.length],
+    }));
+
+    const teamMap = new Map();
+    const consumeRankRows = (rows) => {
+      for (const r of (rows || [])) {
+        const uid = Number(r.uid || 0);
+        if (!uid) continue;
+        teamMap.set(uid, {
+          uid,
+          userName: String(r.userName || '').trim(),
+          school: String(r.school || '').trim(),
+          ranking: Number(r.ranking || 0),
+          solved: Number(r.acceptedCount || 0),
+          penaltyMin: Math.floor(Number(r.penaltyTime || 0) / 60000),
+          isStar: String(r.participationType || '').toUpperCase() === 'STAR',
+          scores: r.scoreList || [],
+        });
+      }
+    };
+    consumeRankRows(d1.rankData);
+
+    // Pull up to 5 pages (250 teams) AND all pages of targeted search for the configured school!
+    const totalPages = Number(bi.pageCount || 1);
+    const extraCalls = [];
+    for (let pg = 2; pg <= Math.min(5, totalPages); pg++) {
+      extraCalls.push(apiGet({ type: 'rank', id: reqCid, page: pg }));
+    }
+    if (cfg.schoolExact) {
+      const schP1 = await apiGet({ type: 'rank', id: reqCid, page: 1, search: cfg.schoolExact });
+      if (state.pollGen !== myGen || cfg.contestId !== reqCid) return;
+      if (schP1 && schP1.code === 0) {
+        consumeRankRows((schP1.data || {}).rankData);
+        const schPages = Math.min(10, Number(((schP1.data || {}).basicInfo || {}).pageCount || 1));
+        for (let sp = 2; sp <= schPages; sp++) {
+          extraCalls.push(apiGet({ type: 'rank', id: reqCid, page: sp, search: cfg.schoolExact }));
+        }
+      }
+    }
+    const extras = await Promise.allSettled(extraCalls);
+    if (state.pollGen !== myGen || cfg.contestId !== reqCid) return;
+    for (const ex of extras) {
+      if (ex.status === 'fulfilled' && ex.value && ex.value.code === 0) {
+        consumeRankRows((ex.value.data || {}).rankData);
+      }
+    }
+
+    const freshTeams = Array.from(teamMap.values()).sort((a, b) =>
+      (a.ranking || 1e9) - (b.ranking || 1e9) || b.solved - a.solved || a.penaltyMin - b.penaltyMin
+    );
+
+    // Client-side freeze shield: if Admin Cookie is mistakenly used on public projector during or after
+    // the freeze window (until Resolver unfreezes), keep standings frozen & mask ALL post-freeze cells!
+    const nowMs = currentNowMs();
+    const shieldFreeze = Boolean(cleanCookieJs(cfg.cookie)) && (FREEZE_DURATION_MS > 0) && (nowMs >= FREEZE_MS);
+    if (shieldFreeze) {
+      if (state.frozenTeamsSnapshot) {
+        state.allTeams = state.frozenTeamsSnapshot;
+      } else {
+        // Mask any post-freeze accepted cells directly on freshTeams if no pre-freeze snapshot exists
+        state.allTeams = freshTeams.map(t => {
+          let sol = 0, pen = 0;
+          const maskedScores = (t.scores || []).map(sc => {
+            const acTsMs = normTsMs(sc.acceptedTime);
+            if (sc.accepted && acTsMs >= FREEZE_MS) {
+              return { ...sc, accepted: false, firstBlood: false, waitingJudgeCount: Math.max(1, Number(sc.waitingJudgeCount || 0) + 1) };
+            }
+            if (sc.accepted) {
+              sol += 1;
+              const dtMin = acTsMs > CONTEST_START_MS ? Math.floor((acTsMs - CONTEST_START_MS) / 60000) : Math.floor(acTsMs / 60000);
+              pen += Math.max(0, dtMin) + Number(sc.failedCount || 0) * 20;
+            }
+            return sc;
+          });
+          return { ...t, solved: sol, penaltyMin: pen, scores: maskedScores };
+        }).sort((a, b) => b.solved - a.solved || a.penaltyMin - b.penaltyMin || a.uid - b.uid);
+      }
+    } else {
+      state.allTeams = freshTeams;
+      if (FREEZE_DURATION_MS > 0 && nowMs < FREEZE_MS) state.frozenTeamsSnapshot = freshTeams;
+      else if (FREEZE_DURATION_MS <= 0) state.frozenTeamsSnapshot = null;
+    }
+
+    // 2. Fetch Live Submissions (status-list page 1, newest 50!)
+    // NOTE: During an ongoing invite-code/private Nowcoder contest, status-list returns 0 rows
+    // unless logged in with an active contest Admin Cookie. When rows.length === 0, we automatically
+    // synthesize a real-time scrolling AC / First Blood / WA / Judging feed from rankData deltas (ZERO Cookie needed!).
+    const stResp = await apiGet({ type: 'status', id: reqCid, page: 1, pageSize: 50 });
+    if (state.pollGen !== myGen || cfg.contestId !== reqCid) return;
+    const rankByUid = new Map(state.allTeams.map(t => [t.uid, t]));
+    const stRows = (stResp && stResp.code === 0 && stResp.data && Array.isArray(stResp.data.data)) ? stResp.data.data : [];
+
+    if (stRows.length > 0) {
+      state.subFeedSource = 'status';
+      const sbi = stResp.data.basicInfo || {};
+      state.totalStatusCount = Number(sbi.statusCount || 0);
+      const parsed = stRows.map(r => {
+        const uid = Number(r.userId || 0);
+        const tInfo = rankByUid.get(uid);
+        const subTimeMs = normTsMs(r.submitTime);
+        let msg = String(r.statusMessage || '').trim();
+        let kind = classifyVerdict(msg);
+        const pid = Number(r.problemId || 0);
+        const sid = Number(r.submissionId || 0);
+        const pIdx = String(r.index || '');
+        let isFb = false;
+
+        if (shieldFreeze && subTimeMs >= FREEZE_MS) {
+          msg = '封榜';
+          kind = 'PEND';
+          isFb = false;
+        } else if (kind === 'AC' && tInfo) {
+          const sc = (tInfo.scores || []).find(s => Number(s.problemId) === pid);
+          if (sc && sc.firstBlood && (Number(sc.submissionId || 0) === 0 || Number(sc.submissionId) === sid)) {
+            isFb = true;
+          }
+        }
+        return {
+          id: sid,
+          uid,
+          userName: String(r.userName || (tInfo ? tInfo.userName : '')).trim(),
+          school: tInfo ? tInfo.school : '',
+          rank: tInfo ? tInfo.ranking : 0,
+          problemId: pid,
+          problemIndex: pIdx,
+          statusMessage: msg,
+          verdict: isFb ? 'FB' : kind,
+          submitTimeMs: subTimeMs,
+          lang: String(r.displayLanguage || r.language || ''),
+        };
+      });
+      state.submissions = parsed;
+      // Accumulate rolling home-school submission buffer so '仅本校' never goes blank!
+      const fMap = new Map(state.homeSubBuffer.map(x => [x.id, x]));
+      for (const s of parsed) {
+        if (isHomeTeam(s.school, s.userName)) fMap.set(s.id, s);
+      }
+      state.homeSubBuffer = Array.from(fMap.values())
+        .sort((a, b) => (b.submitTimeMs - a.submitTimeMs) || (b.id - a.id))
+        .slice(0, 60);
+      if (!shieldFreeze) checkFirstBloodAlert(parsed);
+    } else if (state.allTeams.length > 0) {
+      // ZERO-COOKIE FALLBACK: Synthesize live scrolling feed from public real-time-rank-data scoreList & deltas!
+      state.subFeedSource = 'rank_delta';
+      const probIdxById = new Map(state.problems.map(p => [p.problemId, p.index]));
+      const isSeed = !state.rankSeeded;
+      const derivedMap = new Map(state.rankDerivedSubs.map(x => [String(x.id), x]));
+
+      for (const t of state.allTeams) {
+        for (const sc of (t.scores || [])) {
+          const pid = Number(sc.problemId || 0);
+          if (!pid) continue;
+          const pIdx = probIdxById.get(pid) || '?';
+          const cellKey = `${t.uid}:${pid}`;
+          const prev = state.prevRankCells.get(cellKey);
+          const curAc = Boolean(sc.accepted);
+          const curFail = Number(sc.failedCount || 0);
+          const curWait = Number(sc.waitingJudgeCount || 0);
+          const acTs = normTsMs(sc.acceptedTime);
+          const sid = Number(sc.submissionId || 0);
+          const isFrozenNow = FREEZE_DURATION_MS > 0 && nowMs >= FREEZE_MS;
+
+          if (isSeed) {
+            if (curAc) {
+              const hideAc = shieldFreeze && acTs >= FREEZE_MS;
+              const isFb = (!hideAc) && Boolean(sc.firstBlood);
+              if (isFb) state.knownFirstBloods.add(pIdx); // Avoid blasting old FBs on initial page open
+              const evId = sid ? `ac_${sid}` : `ac_${t.uid}_${pid}`;
+              derivedMap.set(evId, {
+                id: evId,
+                uid: t.uid,
+                userName: t.userName,
+                school: t.school,
+                rank: t.ranking,
+                problemId: pid,
+                problemIndex: pIdx,
+                statusMessage: hideAc ? '封榜' : '答案正确',
+                verdict: hideAc ? 'PEND' : (isFb ? 'FB' : 'AC'),
+                submitTimeMs: acTs > 0 ? acTs : nowMs,
+                lang: hideAc ? '' : (curFail > 0 ? `${curFail + 1}次通过` : '一次通过'),
+              });
+            } else if (curWait > 0) {
+              const evId = `wt_${t.uid}_${pid}_${curWait}`;
+              derivedMap.set(evId, {
+                id: evId,
+                uid: t.uid,
+                userName: t.userName,
+                school: t.school,
+                rank: t.ranking,
+                problemId: pid,
+                problemIndex: pIdx,
+                statusMessage: isFrozenNow ? '封榜' : '正在评测',
+                verdict: 'PEND',
+                submitTimeMs: nowMs,
+                lang: '榜单实时',
+              });
+            } else if (curFail > 0) {
+              const evId = `wa_${t.uid}_${pid}_${curFail}`;
+              derivedMap.set(evId, {
+                id: evId,
+                uid: t.uid,
+                userName: t.userName,
+                school: t.school,
+                rank: t.ranking,
+                problemId: pid,
+                problemIndex: pIdx,
+                statusMessage: '答案错误',
+                verdict: 'WA',
+                submitTimeMs: 0, // Historical WA without exact timestamp -> shows '--:--' and stays below real-time events
+                lang: `未通过 ×${curFail}`,
+              });
+            }
+          } else {
+            // Live incremental delta detection between 8s polls!
+            if (curAc && (!prev || !prev.accepted)) {
+              const hideAc = shieldFreeze && acTs >= FREEZE_MS;
+              const isFb = (!hideAc) && Boolean(sc.firstBlood);
+              const evId = sid ? `ac_${sid}` : `ac_${t.uid}_${pid}_${nowMs}`;
+              derivedMap.set(evId, {
+                id: evId,
+                uid: t.uid,
+                userName: t.userName,
+                school: t.school,
+                rank: t.ranking,
+                problemId: pid,
+                problemIndex: pIdx,
+                statusMessage: hideAc ? '封榜' : '答案正确',
+                verdict: hideAc ? 'PEND' : (isFb ? 'FB' : 'AC'),
+                submitTimeMs: acTs > 0 ? acTs : nowMs,
+                lang: hideAc ? '' : (curFail > 0 ? `${curFail + 1}次通过` : '一次通过'),
+              });
+            } else if (!curAc && curFail > (prev ? prev.failedCount : 0)) {
+              const evId = `wa_${t.uid}_${pid}_${curFail}`;
+              derivedMap.set(evId, {
+                id: evId,
+                uid: t.uid,
+                userName: t.userName,
+                school: t.school,
+                rank: t.ranking,
+                problemId: pid,
+                problemIndex: pIdx,
+                statusMessage: '答案错误',
+                verdict: 'WA',
+                submitTimeMs: nowMs,
+                lang: `第 ${curFail} 次未过`,
+              });
+            } else if (!curAc && curWait > (prev ? prev.waitingJudgeCount : 0)) {
+              const evId = `wt_${t.uid}_${pid}_${curWait}_${Math.floor(nowMs / 1000)}`;
+              derivedMap.set(evId, {
+                id: evId,
+                uid: t.uid,
+                userName: t.userName,
+                school: t.school,
+                rank: t.ranking,
+                problemId: pid,
+                problemIndex: pIdx,
+                statusMessage: isFrozenNow ? '封榜' : '正在评测',
+                verdict: 'PEND',
+                submitTimeMs: nowMs,
+                lang: isFrozenNow ? '封榜提交' : '评测中',
+              });
+            }
+          }
+
+          state.prevRankCells.set(cellKey, {
+            accepted: curAc,
+            failedCount: curFail,
+            waitingJudgeCount: curWait,
+            acceptedTime: acTs,
+            submissionId: sid,
+          });
+        }
+      }
+
+      state.rankSeeded = true;
+      // Update current ranks on all derived events & sort newest-first
+      const sortedDerived = Array.from(derivedMap.values()).map(ev => {
+        const ti = rankByUid.get(ev.uid);
+        if (ti) ev.rank = ti.ranking;
+        return ev;
+      }).sort((a, b) => (b.submitTimeMs - a.submitTimeMs) || String(b.id).localeCompare(String(a.id)))
+        .slice(0, 120);
+
+      state.rankDerivedSubs = sortedDerived;
+      state.submissions = sortedDerived;
+      state.homeSubBuffer = sortedDerived
+        .filter(s => isHomeTeam(s.school, s.userName))
+        .slice(0, 60);
+      if (!isSeed && !shieldFreeze) checkFirstBloodAlert(sortedDerived);
+    }
+
+    const nowStr = new Date().toTimeString().slice(0, 8);
+    syncEl.textContent = shieldFreeze ? `封榜保护中 ${nowStr}` : `实时同步 ${nowStr}`;
+    syncEl.style.color = shieldFreeze ? '#93c5fd' : '#4ade80';
+    renderScoreboard();
+    renderQueue();
+  } catch (err) {
+    if (state.pollGen === myGen && cfg.contestId === reqCid) {
+      syncEl.textContent = '连接重试中...';
+      syncEl.style.color = '#f87171';
+    }
+  } finally {
+    state.isPolling = false;
+  }
+}
+
+function classifyVerdict(msg) {
+  if (!msg) return 'PEND';
+  if (msg === '答案正确' || msg === 'Accepted' || msg === 'AC') return 'AC';
+  if (msg.includes('编译错误') || msg === 'Compile Error' || msg === 'CE') return 'CE';
+  if (msg.includes('等待') || msg.includes('评测') || msg.includes('判题') || msg.includes('封榜') || /judg|pend|queue/i.test(msg)) return 'PEND';
+  return 'WA';
+}
+
+function shortVerdictLabel(sub) {
+  if (sub.verdict === 'FB') return 'FIRST BLOOD ★';
+  if (sub.verdict === 'AC') return 'ACCEPTED';
+  if (sub.verdict === 'PEND') return sub.statusMessage.includes('封榜') ? 'FROZEN ?' : 'JUDGING...';
+  if (sub.verdict === 'CE') return 'CE';
+  const m = sub.statusMessage || '';
+  if (m.includes('超时') || m.includes('Time Limit')) return 'TLE';
+  if (m.includes('超限') && m.includes('内存') || m.includes('Memory')) return 'MLE';
+  if (m.includes('运行错误') || m.includes('段错误') || m.includes('Runtime')) return 'RE';
+  if (m.includes('浮点')) return 'FPE';
+  if (m.includes('输出')) return 'OLE';
+  return 'WA';
+}
+
+let fbAlertTimer = null;
+function checkFirstBloodAlert(subs) {
+  for (const s of subs) {
+    if (s.verdict === 'FB' && !state.knownFirstBloods.has(s.problemIndex)) {
+      state.knownFirstBloods.add(s.problemIndex);
+      showFirstBloodBanner(s.problemIndex, cleanTeamDisplay(s.userName));
+    }
+  }
+}
+function showFirstBloodBanner(pIdx, teamName) {
+  const bar = document.getElementById('fbAlertBar');
+  const txt = document.getElementById('fbAlertTxt');
+  txt.textContent = `FIRST BLOOD!  题目 ${pIdx} 首杀 — ${teamName}`;
+  bar.classList.add('show');
+  clearTimeout(fbAlertTimer);
+  fbAlertTimer = setTimeout(() => bar.classList.remove('show'), 14000);
+}
+
+// ==================== RENDER SCOREBOARD ====================
+function renderScoreboard() {
+  const headEl = document.getElementById('boardHead');
+  const rowsEl = document.getElementById('boardRows');
+  const badgeEl = document.getElementById('boardScopeBadge');
+
+  const probs = state.problems;
+  let teams = state.allTeams;
+  const homeLbl = (cfg.schoolTag || '本校').trim() || '本校';
+  const useHomeScope = state.boardScope === 'home' && hasHomeRule();
+  if (useHomeScope) {
+    teams = teams.filter(t => isHomeTeam(t.school, t.userName));
+    badgeEl.textContent = `${homeLbl} · ${teams.length} 队`;
+  } else {
+    badgeEl.textContent = `全站总榜 · ${teams.length} 队`;
+  }
+
+  if (!probs.length || !teams.length) {
+    headEl.innerHTML = '';
+    rowsEl.innerHTML = `<div class="empty-state"><h4>${useHomeScope ? '暂无符合本校筛选条件的参赛队记录' : '等待比赛实时数据'}</h4><p>开赛后将自动刷新；可点击右下角 <strong>「模拟演示」</strong> 预览区域赛直播效果。</p></div>`;
+    return;
+  }
+
+  const pCount = probs.length;
+  // Give Team column generous proportional room so names NEVER crush to 4 chars even with 13 problems (A-M)!
+  const gridCols = pCount >= 12
+    ? `40px minmax(215px, 4.4fr) 40px 48px repeat(${pCount}, minmax(34px, 1fr))`
+    : `50px minmax(220px, 3.6fr) 50px 58px repeat(${pCount}, minmax(44px, 1fr))`;
+  headEl.style.gridTemplateColumns = gridCols;
+
+  let hdrHtml = `<div style="text-align:center">Rank</div><div>Team</div><div style="text-align:center">Sol</div><div style="text-align:center">Pen</div>`;
+  for (const p of probs) {
+    hdrHtml += `<div class="prob-hdr-cell"><div class="prob-hdr-top"><span class="balloon-dot" style="background:${p.color};color:${p.color}"></span>${escHtml(p.index)}</div><div class="prob-hdr-stat">${p.ac}/${p.sub}</div></div>`;
+  }
+  headEl.innerHTML = hdrHtml;
+
+  // Precompute official ranks across the FULL list (skipping STAR teams) BEFORE slicing pages so Page 2+ never duplicates ranks/medals!
+  let offRk = 0;
+  const rankedTeams = teams.map((t, fullIdx) => {
+    let rk = t.ranking || (fullIdx + 1);
+    if (useHomeScope) {
+      if (t.isStar) {
+        rk = 0;
+      } else {
+        offRk += 1;
+        rk = offRk;
+      }
+    }
+    return { team: t, localRank: rk };
+  });
+
+  // Dynamically compute exact visible row capacity for current viewport height (720p / 1080p / 150% DPI safe!)
+  const availH = rowsEl.clientHeight || 540;
+  const maxVisible = Math.max(6, Math.min(15, Math.floor(availH / 48)));
+  state.lastMaxVisible = maxVisible;
+  let visibleEntries = rankedTeams;
+  if (rankedTeams.length > maxVisible) {
+    const start = state.autoPageOffset % rankedTeams.length;
+    visibleEntries = [];
+    for (let i = 0; i < maxVisible; i++) {
+      visibleEntries.push(rankedTeams[(start + i) % rankedTeams.length]);
+    }
+  }
+  const rowH = Math.max(44, Math.min(82, Math.floor(availH / Math.max(1, visibleEntries.length))));
+  const nowMs = currentNowMs();
+  const isNowFrozen = FREEZE_DURATION_MS > 0 && nowMs >= FREEZE_MS;
+
+  // Compute filtered first-blood within home-school mode so school FBs shine!
+  const homeFbPid = new Map();
+  if (useHomeScope) {
+    for (const t of teams) {
+      for (const sc of (t.scores || [])) {
+        if (!sc.accepted) continue;
+        const pid = Number(sc.problemId);
+        const ts = normTsMs(sc.acceptedTime) || 1e18;
+        const prev = homeFbPid.get(pid);
+        if (!prev || ts < prev.ts) homeFbPid.set(pid, { uid: t.uid, ts });
+      }
+    }
+  }
+
+  let html = '';
+  visibleEntries.forEach(({ team: t, localRank }) => {
+    const isHome = hasHomeRule() && isHomeTeam(t.school, t.userName);
+    let medalCls = '';
+    if (!t.isStar && t.solved > 0 && useHomeScope) {
+      if (localRank === 1) medalCls = 'medal-GOLD';
+      else if (localRank <= 3) medalCls = 'medal-SILVER';
+      else if (localRank <= 6) medalCls = 'medal-BRONZE';
+    } else if (!t.isStar && t.solved > 0 && !useHomeScope) {
+      if (localRank <= 3) medalCls = 'medal-GOLD';
+      else if (localRank <= 9) medalCls = 'medal-SILVER';
+      else if (localRank <= 18) medalCls = 'medal-BRONZE';
+    }
+
+    const rInfo = isHome ? matchRoster(t.userName) : null;
+    const dispName = useHomeScope ? cleanTeamDisplay(t.userName) : t.userName;
+    const subTxt = rInfo ? `${rInfo.members}${rInfo.seat ? ' · ' + rInfo.seat : ''}` : (t.school || '');
+    const scByPid = new Map((t.scores || []).map(s => [Number(s.problemId), s]));
+
+    let cellsHtml = '';
+    for (const p of probs) {
+      const sc = scByPid.get(p.problemId);
+      if (!sc || (!sc.submit && !sc.accepted && !sc.failedCount && !sc.waitingJudgeCount)) {
+        cellsHtml += `<div class="p-cell untried"><span>${escHtml(p.index)}</span></div>`;
+      } else if (sc.accepted) {
+        const isFb = sc.firstBlood || (useHomeScope && homeFbPid.get(p.problemId)?.uid === t.uid);
+        const att = Number(sc.failedCount || 0) + 1;
+        const acTsMs = normTsMs(sc.acceptedTime);
+        const mins = acTsMs > CONTEST_START_MS ? fmtMM(acTsMs - CONTEST_START_MS) : fmtMM(acTsMs);
+        cellsHtml += `<div class="p-cell ${isFb ? 'fb' : 'ac'}"><span class="p-top">${isFb ? '★' : '+'}${att > 1 ? att - 1 : ''}</span><span class="p-min">${mins}</span></div>`;
+      } else if (Number(sc.waitingJudgeCount || 0) > 0) {
+        const tries = Number(sc.failedCount || 0) + Number(sc.waitingJudgeCount || 0);
+        cellsHtml += `<div class="p-cell pend"><span class="p-top">? ${tries}</span><span class="p-min">${isNowFrozen ? 'FROZEN' : 'WAIT'}</span></div>`;
+      } else if (Number(sc.failedCount || 0) > 0) {
+        cellsHtml += `<div class="p-cell wa"><span class="p-top">-${Number(sc.failedCount)}</span></div>`;
+      } else {
+        // Submitted with 0 failedCount & 0 waiting (e.g. Compile Error only, zero penalty)
+        cellsHtml += `<div class="p-cell untried" style="color:#94a3b8;border:1px solid #334155"><span>CE</span></div>`;
+      }
+    }
+
+    const crestStyle = pCount >= 12 ? 'style="width:24px;height:24px"' : '';
+    const crestHtml = (isHome && SCHOOL_CREST) ? `<img class="c-crest" ${crestStyle} src="${escHtml(SCHOOL_CREST)}" alt="Logo" />` : '';
+    html += `<div class="board-row ${medalCls} ${isHome && !useHomeScope ? 'home-hi' : ''}" style="grid-template-columns:${gridCols};height:${rowH}px">
+      <div class="c-rank">${t.isStar ? '*' : localRank}</div>
+      <div class="c-team">${crestHtml}<div class="c-team-txt"><div class="c-team-name">${escHtml(dispName)}</div>${subTxt ? `<div class="c-team-sub">${escHtml(subTxt)}</div>` : ''}</div></div>
+      <div class="c-solved">${t.solved}</div>
+      <div class="c-pen">${t.penaltyMin}</div>
+      ${cellsHtml}
+    </div>`;
+  });
+  rowsEl.innerHTML = html;
+}
+
+// ==================== RENDER ICPC LIVE v3 SCROLLING SUBMISSION QUEUE ====================
+function renderQueue() {
+  const listEl = document.getElementById('queueList');
+  const probColorByIdx = new Map(state.problems.map(p => [p.index, p.color]));
+
+  const allSubs = state.submissions || [];
+  let filtered = allSubs;
+  if (state.queueFilter === 'home') {
+    // Use accumulated rolling home-school buffer in live mode so '仅本校' never goes blank!
+    filtered = state.demoMode
+      ? allSubs.filter(s => isHomeTeam(s.school, s.userName))
+      : state.homeSubBuffer;
+  } else if (state.queueFilter === 'ac') {
+    filtered = allSubs.filter(s => s.verdict === 'AC' || s.verdict === 'FB');
+  }
+
+  // Real contest-wide submission totals (from problemData / statusCount, NEVER capped at 50!)
+  const probSubSum = state.problems.reduce((acc, p) => acc + (p.sub || 0), 0);
+  const probAcSum  = state.problems.reduce((acc, p) => acc + (p.ac || 0), 0);
+  const totalCnt = state.demoMode ? allSubs.length : Math.max(probSubSum, state.totalStatusCount || 0, allSubs.length);
+  const acCnt    = state.demoMode
+    ? allSubs.filter(s => s.verdict === 'AC' || s.verdict === 'FB').length
+    : Math.max(probAcSum, allSubs.filter(s => s.verdict === 'AC' || s.verdict === 'FB').length);
+
+  document.getElementById('queueCountTag').textContent = String(filtered.length);
+  document.getElementById('qsTotal').textContent = String(totalCnt);
+  document.getElementById('qsAc').textContent = String(acCnt);
+  document.getElementById('qsRate').textContent = totalCnt ? `${Math.round(acCnt * 100 / totalCnt)}%` : '0%';
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-state"><h4>暂无符合条件的提交记录</h4><p>选手提交后将按区域赛实时样式在此滚动播报 AC / 首杀 / WA / 评测中状态。</p></div>`;
+    return;
+  }
+
+  // Prune seenSubIds over 5-hour runtime to prevent unbounded memory growth
+  if (state.seenSubIds.size > 1500) {
+    state.seenSubIds = new Set(allSubs.map(x => x.id));
+  }
+
+  const homeTag = escHtml((cfg.schoolTag || '本校').trim() || '本校');
+  const topItems = filtered.slice(0, 18);
+  let html = '';
+  for (const s of topItems) {
+    const isHome = hasHomeRule() && isHomeTeam(s.school, s.userName);
+    const pCol = probColorByIdx.get(s.problemIndex) || '#38bdf8';
+    const pFg = contrastText(pCol);
+    const dispName = isHome ? cleanTeamDisplay(s.userName) : s.userName;
+    let elapsedMin = '--:--';
+    if (s.submitTimeMs > CONTEST_START_MS && s.submitTimeMs <= CONTEST_END_MS + 60000) {
+      elapsedMin = fmtHMS(s.submitTimeMs - CONTEST_START_MS).slice(0, 5);
+    } else if (s.submitTimeMs > 0) {
+      const dt = new Date(s.submitTimeMs);
+      elapsedMin = `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+    }
+    const vCls = s.verdict === 'FB' ? 'v-fb' : (s.verdict === 'AC' ? 'v-ac' : (s.verdict === 'PEND' ? 'v-pend' : (s.verdict === 'CE' ? 'v-ce' : 'v-wa')));
+    const vTxt = shortVerdictLabel(s);
+    const isNew = !state.seenSubIds.has(s.id);
+    if (isNew) state.seenSubIds.add(s.id);
+
+    html += `<div class="q-card ${isHome ? 'is-home' : ''} ${s.verdict === 'FB' ? 'is-fb' : ''}" style="${isNew ? '' : 'animation:none'}">
+      <div class="q-prob" style="background:${pCol};color:${pFg}">${escHtml(s.problemIndex || '?')}</div>
+      <div class="q-mid">
+        <div class="q-team-line">
+          ${s.rank > 0 ? `<span class="q-rank">#${s.rank}</span>` : ''}
+          ${isHome ? `<span class="q-home-tag">${homeTag}</span>` : ''}
+          <span class="q-name">${escHtml(dispName)}</span>
+        </div>
+        <div class="q-meta">
+          <span>${elapsedMin}</span>
+          ${s.lang ? `<span>· ${escHtml(s.lang)}</span>` : ''}
+          ${(!isHome && s.school) ? `<span>· ${escHtml(s.school)}</span>` : ''}
+        </div>
+      </div>
+      <div class="q-verdict ${vCls}">${vTxt}</div>
+    </div>`;
+  }
+  listEl.innerHTML = html;
+}
+
+// ==================== BUILT-IN REGIONAL DEMO SIMULATOR (PREVIEW BEFORE CONTEST START!) ====================
+let demoTimer = null;
+let demoSubSeq = 900001;
+
+function toggleDemoMode(skipRepoll = false) {
+  state.demoMode = !state.demoMode;
+  const btn = document.getElementById('btnDemo');
+  btn.classList.toggle('on', state.demoMode);
+  btn.textContent = state.demoMode ? '退出演示 (M)' : '模拟演示 (M)';
+
+  if (state.demoMode) {
+    state.pollGen += 1;
+    state.savedRealClock = {
+      start: CONTEST_START_MS,
+      end: CONTEST_END_MS,
+      freezeDur: FREEZE_DURATION_MS,
+      freezeMs: FREEZE_MS,
+      boardScope: state.boardScope,
+    };
+    CONTEST_START_MS = Date.now() - 92 * 60 * 1000;
+    CONTEST_END_MS = CONTEST_START_MS + 5 * 3600 * 1000;
+    FREEZE_DURATION_MS = 3600 * 1000;
+    FREEZE_MS = CONTEST_END_MS - FREEZE_DURATION_MS;
+    state.view = 'live';
+    applyView();
+    initDemoData();
+    demoTimer = setInterval(stepDemoSubmission, 2200);
+  } else {
+    clearInterval(demoTimer);
+    demoTimer = null;
+    if (state.savedRealClock) {
+      CONTEST_START_MS = state.savedRealClock.start;
+      CONTEST_END_MS = state.savedRealClock.end;
+      FREEZE_DURATION_MS = state.savedRealClock.freezeDur;
+      FREEZE_MS = state.savedRealClock.freezeMs;
+      const prevScope = state.savedRealClock.boardScope;
+      state.savedRealClock = null;
+      state.boardScope = hasHomeRule() ? prevScope : 'all';
+      document.getElementById('scopeHomeBtn').classList.toggle('active', state.boardScope === 'home');
+      document.getElementById('scopeAllBtn').classList.toggle('active', state.boardScope === 'all');
+    }
+    state.pollGen += 1;
+    state.problems = [];
+    state.allTeams = [];
+    state.submissions = [];
+    state.homeSubBuffer = [];
+    state.prevRankCells.clear();
+    state.rankDerivedSubs = [];
+    state.rankSeeded = false;
+    state.frozenTeamsSnapshot = null;
+    state.seenSubIds.clear();
+    state.knownFirstBloods.clear();
+    state.lastPreContestMetaTs = 0;
+    document.getElementById('boardSyncBadge').textContent = '切换回真实直播';
+    renderScoreboard();
+    renderQueue();
+    if (!skipRepoll) scheduleNextPoll(50);
+  }
+  tickClock();
+}
+
+function initDemoData() {
+  demoClockOffsetMs = 0;
+  state.seenSubIds.clear();
+  state.knownFirstBloods.clear();
+  const letters = ['A','B','C','D','E','F','G','H','I','J','K','L','M'];
+  state.problems = letters.map((ch, i) => ({
+    problemId: 5000 + i, index: ch, ac: 0, sub: 0, color: BALLOON_COLORS[i % BALLOON_COLORS.length],
+  }));
+
+  const otherSchools = [
+    ['沧澜_星火队', '沧澜大学'],
+    ['明月_踏浪者', '明月学院'],
+    ['极光_乘风队', '极光理工学院'],
+    ['天枢_破晓队', '天枢大学'],
+    ['青岚_起航队', '青岚师范学院'],
+  ];
+  const teams = [];
+  DEMO_ROSTER.forEach((r, idx) => {
+    teams.push({
+      uid: 1000 + idx, userName: r.name, school: '星辰科技大学',
+      ranking: idx + 1, solved: 0, penaltyMin: 0, isStar: false, scores: [],
+    });
+  });
+  otherSchools.forEach(([nm, sch], idx) => {
+    teams.push({
+      uid: 2000 + idx, userName: nm, school: sch,
+      ranking: DEMO_ROSTER.length + 1 + idx, solved: 0, penaltyMin: 0, isStar: false, scores: [],
+    });
+  });
+
+  state.allTeams = teams;
+  state.submissions = [];
+  // Seed initial 28 realistic contest submissions
+  for (let k = 0; k < 28; k++) {
+    generateDemoSub(CONTEST_START_MS + (8 + k * 3) * 60 * 1000, false);
+  }
+  recomputeDemoStandings();
+  document.getElementById('boardSyncBadge').textContent = '★ 区域赛模拟演示中';
+  document.getElementById('boardSyncBadge').style.color = '#fad05c';
+  renderScoreboard();
+  renderQueue();
+}
+
+function generateDemoSub(tsMs, allowPending) {
+  const t = state.allTeams[Math.floor(Math.random() * state.allTeams.length)];
+  const maxP = Math.min(state.problems.length, 6 + Math.floor(Math.random() * 4));
+  const p = state.problems[Math.floor(Math.random() * maxP)];
+  let sc = t.scores.find(x => x.problemId === p.problemId);
+  if (sc && sc.accepted) return null;
+  if (!sc) {
+    sc = { problemId: p.problemId, submit: true, accepted: false, acceptedTime: 0, failedCount: 0, waitingJudgeCount: 0, firstBlood: false };
+    t.scores.push(sc);
+  }
+  p.sub += 1;
+  const roll = Math.random();
+  let statusMessage = '答案错误', verdict = 'WA';
+  if (allowPending && roll < 0.14) {
+    statusMessage = '正在评测'; verdict = 'PEND';
+    sc.waitingJudgeCount = Number(sc.waitingJudgeCount || 0) + 1;
+  } else if (roll < 0.56) {
+    statusMessage = '答案正确'; verdict = 'AC';
+    sc.accepted = true; sc.acceptedTime = tsMs;
+    p.ac += 1;
+    if (p.ac === 1) { sc.firstBlood = true; verdict = 'FB'; }
+  } else if (roll < 0.74) {
+    statusMessage = '答案错误'; verdict = 'WA'; sc.failedCount += 1;
+  } else if (roll < 0.87) {
+    statusMessage = '运行超时'; verdict = 'WA'; sc.failedCount += 1;
+  } else if (roll < 0.94) {
+    statusMessage = '运行错误'; verdict = 'WA'; sc.failedCount += 1;
+  } else {
+    statusMessage = '编译错误'; verdict = 'CE';
+  }
+
+  const sub = {
+    id: ++demoSubSeq,
+    uid: t.uid, userName: t.userName, school: t.school, rank: t.ranking,
+    problemId: p.problemId, problemIndex: p.index,
+    statusMessage, verdict, submitTimeMs: tsMs,
+    lang: ['C++17', 'C++20', 'Python3', 'Java21'][Math.floor(Math.random() * 4)],
+  };
+  state.submissions.unshift(sub);
+  if (state.submissions.length > 60) state.submissions.pop();
+  return sub;
+}
+
+function recomputeDemoStandings() {
+  for (const t of state.allTeams) {
+    let sol = 0, pen = 0;
+    for (const sc of t.scores) {
+      if (sc.accepted) {
+        sol += 1;
+        pen += Math.floor((sc.acceptedTime - CONTEST_START_MS) / 60000) + sc.failedCount * 20;
+      }
+    }
+    t.solved = sol;
+    t.penaltyMin = pen;
+  }
+  state.allTeams.sort((a, b) => b.solved - a.solved || a.penaltyMin - b.penaltyMin || a.uid - b.uid);
+  state.allTeams.forEach((t, i) => t.ranking = i + 1);
+  const rkMap = new Map(state.allTeams.map(t => [t.uid, t.ranking]));
+  for (const s of state.submissions) s.rank = rkMap.get(s.uid) || s.rank;
+}
+
+function stepDemoSubmission() {
+  if (!state.demoMode) return;
+  // Finish any previous JUDGING item into AC or WA for dramatic ICPC Live effect!
+  for (const s of state.submissions.slice(0, 6)) {
+    if (s.verdict === 'PEND') {
+      const t = state.allTeams.find(x => x.uid === s.uid);
+      const p = state.problems.find(x => x.problemId === s.problemId);
+      const sc = t?.scores.find(x => x.problemId === s.problemId);
+      if (t && p && sc) {
+        sc.waitingJudgeCount = Math.max(0, Number(sc.waitingJudgeCount || 0) - 1);
+        if (!sc.accepted) {
+          if (Math.random() < 0.62) {
+            sc.accepted = true; sc.acceptedTime = s.submitTimeMs; p.ac += 1;
+            s.statusMessage = '答案正确';
+            s.verdict = p.ac === 1 ? 'FB' : 'AC';
+            if (p.ac === 1) { sc.firstBlood = true; showFirstBloodBanner(p.index, cleanTeamDisplay(t.userName)); }
+          } else {
+            sc.failedCount += 1; s.statusMessage = '答案错误'; s.verdict = 'WA';
+          }
+        } else {
+          s.statusMessage = '答案错误'; s.verdict = 'WA';
+        }
+      }
+    }
+  }
+  const created = generateDemoSub(currentNowMs(), true);
+  recomputeDemoStandings();
+  if (created && created.verdict === 'FB') {
+    showFirstBloodBanner(created.problemIndex, cleanTeamDisplay(created.userName));
+  }
+  renderScoreboard();
+  renderQueue();
+}
+
+// ==================== SETTINGS MODAL & PERSISTENCE ====================
+function openSettings() {
+  document.getElementById('cfgCid').value = cfg.contestId;
+  document.getElementById('cfgCode').value = cfg.inviteCode || '';
+  document.getElementById('cfgTitle').value = cfg.contestTitle || '';
+  document.getElementById('cfgSub').value = cfg.contestSubtitle || '';
+  document.getElementById('cfgVenue').value = cfg.venueFooter || '';
+  document.getElementById('cfgSchool').value = cfg.schoolExact || '';
+  document.getElementById('cfgPrefix').value = cfg.userPrefix || '';
+  document.getElementById('cfgTag').value = cfg.schoolTag || '本校';
+  document.getElementById('cfgPoll').value = cfg.pollSeconds;
+  document.getElementById('cfgCookie').value = cfg.cookie || '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+async function saveSettings() {
+  if (state.demoMode) toggleDemoMode(true);
+  const hadHomeRule = hasHomeRule();
+  const newCid = document.getElementById('cfgCid').value.trim() || '145170';
+  const cidChanged = newCid !== cfg.contestId;
+  cfg.contestId = newCid;
+  cfg.inviteCode = document.getElementById('cfgCode').value.trim();
+  cfg.contestTitle = document.getElementById('cfgTitle').value.trim() || '大学生程序设计竞赛';
+  cfg.contestSubtitle = document.getElementById('cfgSub').value.trim() || 'ICPC / CCPC Style Regional Broadcast';
+  cfg.venueFooter = document.getElementById('cfgVenue').value.trim() || '现场赛实时榜单与滚动提交大屏';
+  cfg.contestUrl = `https://ac.nowcoder.com/acm/contest/${cfg.contestId}`;
+  cfg.schoolExact = document.getElementById('cfgSchool').value.trim();
+  cfg.userPrefix = document.getElementById('cfgPrefix').value.trim();
+  cfg.schoolTag = document.getElementById('cfgTag').value.trim() || '本校';
+  cfg.pollSeconds = Math.max(4, Math.min(60, Number(document.getElementById('cfgPoll').value) || 8));
+  cfg.cookie = cleanCookieJs(document.getElementById('cfgCookie').value);
+
+  const nowHasHomeRule = hasHomeRule();
+  if (!nowHasHomeRule) {
+    state.boardScope = 'all';
+  } else if (!hadHomeRule) {
+    state.boardScope = 'home';
+  }
+  updateEntryCardUI();
+  closeSettings();
+  try {
+    await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
+  } catch (e) {}
+
+  state.pollGen += 1;
+  state.lastPreContestMetaTs = 0;
+  if (cidChanged) {
+    FREEZE_DURATION_MS = 3600 * 1000;
+    state.problems = [];
+    state.allTeams = [];
+    state.submissions = [];
+    state.homeSubBuffer = [];
+    state.prevRankCells.clear();
+    state.rankDerivedSubs = [];
+    state.rankSeeded = false;
+    state.frozenTeamsSnapshot = null;
+    state.seenSubIds.clear();
+    state.knownFirstBloods.clear();
+    state.autoSwitchedAtStart = false;
+  } else {
+    state.homeSubBuffer = (state.submissions || [])
+      .filter(s => isHomeTeam(s.school, s.userName))
+      .slice(0, 60);
+  }
+  setBoardScope(state.boardScope);
+  renderQueue();
+  await fetchContestMeta();
+  tickClock();
+  scheduleNextPoll(50);
+}
+
+async function loadRealTestContest(cid, scope) {
+  if (state.demoMode) toggleDemoMode(true);
+  state.pollGen += 1;
+  state.lastPreContestMetaTs = 0;
+  FREEZE_DURATION_MS = 3600 * 1000;
+  cfg.contestId = cid;
+  cfg.contestUrl = `https://ac.nowcoder.com/acm/contest/${cid}`;
+  document.getElementById('cfgCid').value = cid;
+
+  updateEntryCardUI();
+  setBoardScope(scope || 'all');
+  closeSettings();
+
+  state.problems = [];
+  state.allTeams = [];
+  state.submissions = [];
+  state.homeSubBuffer = [];
+  state.prevRankCells.clear();
+  state.rankDerivedSubs = [];
+  state.rankSeeded = false;
+  state.frozenTeamsSnapshot = null;
+  state.seenSubIds.clear();
+  state.knownFirstBloods.clear();
+  document.getElementById('boardSyncBadge').textContent = `正在实时爬取牛客 #${cid}...`;
+  document.getElementById('boardSyncBadge').style.color = '#38bdf8';
+
+  await fetchContestMeta();
+  state.view = currentNowMs() < CONTEST_START_MS ? 'welcome' : 'live';
+  applyView();
+  tickClock();
+  scheduleNextPoll(50);
+}
+
+function renderCustomLogos() {
+  const wl = document.getElementById('welcomeLogos');
+  const hl = document.getElementById('hdrLogos');
+  if (BRAND_LOGOS.length > 0) {
+    wl.style.display = 'flex';
+    wl.innerHTML = BRAND_LOGOS.map((src, i) =>
+      `<img src="${escHtml(src)}" alt="Logo" />${i + 1 < BRAND_LOGOS.length ? '<span class="dot"></span>' : ''}`
+    ).join('');
+    hl.innerHTML = BRAND_LOGOS.map(src => `<img src="${escHtml(src)}" alt="Logo" />`).join('');
+  } else {
+    wl.style.display = 'none';
+    hl.innerHTML = '';
+  }
+  const qrBox = document.getElementById('entryQrBox');
+  const qrImg = document.getElementById('entryQrImg');
+  if (QR_IMG && qrBox && qrImg) {
+    qrImg.src = QR_IMG;
+    qrBox.style.display = 'flex';
+  } else if (qrBox) {
+    qrBox.style.display = 'none';
+  }
+}
+
+function updateEntryCardUI() {
+  document.title = `${cfg.contestTitle || 'Nowcoder XCPC'} — 区域赛实时直播大屏`;
+  document.getElementById('welcomeTitle').textContent = cfg.contestTitle || '大学生程序设计竞赛';
+  document.getElementById('welcomeSub').textContent = cfg.contestSubtitle || 'ICPC / CCPC Style Regional Broadcast';
+  document.getElementById('hdrTitle').textContent = cfg.contestTitle || '大学生程序设计竞赛';
+  document.getElementById('hdrSub').textContent = `${cfg.contestSubtitle || 'Regional Broadcast'} · LIVE SCOREBOARD`;
+  const vf = document.getElementById('welcomeFooter');
+  if (vf) {
+    const venueTxt = (cfg.venueFooter || '现场赛实时榜单与滚动提交大屏').trim();
+    vf.innerHTML = `<span>${escHtml(venueTxt)}</span><span>·</span><span>按 S 配置赛事信息</span><span>·</span><span>按 L 切换邀请码显示</span>`;
+  }
+
+  document.getElementById('entryUrlBox').innerHTML = `https://ac.nowcoder.com/acm/contest/<span class="cid-hi">${escHtml(cfg.contestId)}</span>`;
+  const codeBox = document.getElementById('entryCodeBox');
+  const codeVal = document.getElementById('entryCodeVal');
+  if ((cfg.inviteCode || '').trim()) {
+    codeBox.style.display = 'flex';
+    codeVal.textContent = cfg.inviteCode.trim().split('').join(' ');
+  } else {
+    codeBox.style.display = 'none';
+  }
+  const tipEl = document.getElementById('entryTip');
+  if (tipEl) {
+    const sch = (cfg.schoolExact || '').trim();
+    tipEl.innerHTML = sch
+      ? `★ 赛场提醒：请确认牛客账号学校信息为<br/><strong>${escHtml(sch)}</strong>`
+      : `★ 赛场提醒：请确认牛客账号学校与队名信息正确<br/>按 <strong>S</strong> 键可配置比赛 ID、邀请码与本校筛选`;
+  }
+  document.getElementById('qrCidTxt').textContent = `CONTEST ${cfg.contestId}`;
+
+  const homeTag = (cfg.schoolTag || '本校').trim() || '本校';
+  document.getElementById('scopeHomeBtn').textContent = homeTag;
+  document.getElementById('qFiltHome').textContent = `仅${homeTag}`;
+}
+
+// ==================== KEYBOARD SHORTCUTS & MOUSE AUTO-HIDE ====================
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('settingsModal').classList.contains('open')) {
+    if (e.key === 'Escape') closeSettings();
+    return;
+  }
+  // Ignore browser/system combos like Ctrl+L, Ctrl+F, Ctrl+M, Alt+F4 and form inputs!
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+  const k = e.key.toLowerCase();
+  if (k === '1') {
+    state.view = 'welcome';
+    if (currentNowMs() >= CONTEST_START_MS) state.autoSwitchedAtStart = true;
+    applyView();
+  }
+  else if (k === '2') { state.view = 'live'; applyView(); }
+  else if (k === 'l') toggleRevealCode();
+  else if (k === 'f') setBoardScope(state.boardScope === 'home' ? 'all' : 'home');
+  else if (k === 'm') toggleDemoMode();
+  else if (k === 's') openSettings();
+});
+
+let mouseIdleTimer = null;
+document.addEventListener('mousemove', () => {
+  document.body.classList.add('mouse-active');
+  clearTimeout(mouseIdleTimer);
+  mouseIdleTimer = setTimeout(() => document.body.classList.remove('mouse-active'), 2600);
+});
+
+// ==================== BOOTSTRAP (CHAINED NON-OVERLAPPING POLL LOOP) ====================
+let pollTimeoutHandle = null;
+function scheduleNextPoll(delayMs) {
+  clearTimeout(pollTimeoutHandle);
+  const wait = (typeof delayMs === 'number') ? delayMs : Math.max(4000, (cfg.pollSeconds || 8) * 1000);
+  pollTimeoutHandle = setTimeout(async () => {
+    try {
+      await pollLiveNowcoder();
+    } finally {
+      scheduleNextPoll();
+    }
+  }, wait);
+}
+
+async function boot() {
+  try {
+    const saved = await (await fetch('/api/config')).json();
+    if (saved && saved.contestId) {
+      cfg = { ...cfg, ...saved, cookie: cleanCookieJs(saved.cookie || '') };
+    }
+  } catch (e) {}
+  try {
+    const assets = await (await fetch('/api/assets')).json();
+    if (assets) {
+      BRAND_LOGOS = Array.isArray(assets.logos) ? assets.logos : [];
+      QR_IMG = assets.qr || '';
+      SCHOOL_CREST = assets.crest || '';
+      LOCAL_ROSTER = Array.isArray(assets.roster) ? assets.roster.map(r => ({
+        code: r.code || '',
+        name: r.name || '',
+        members: Array.isArray(r.members) ? r.members.join(' · ') : String(r.members || ''),
+        seat: r.seat || '',
+      })) : [];
+    }
+  } catch (e) {}
+  renderCustomLogos();
+  state.boardScope = hasHomeRule() ? 'home' : 'all';
+  setBoardScope(state.boardScope);
+  updateEntryCardUI();
+  await fetchContestMeta();
+
+  // Default to Welcome screen before start, Live Broadcast once started!
+  const now = currentNowMs();
+  state.view = now >= CONTEST_START_MS ? 'live' : 'welcome';
+  if (now >= CONTEST_START_MS) state.autoSwitchedAtStart = true;
+  applyView();
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  // Smooth board auto-paging every 12s using EXACT dynamic maxVisible (never skips rows!)
+  setInterval(() => {
+    if (state.view === 'live') {
+      const len = (state.boardScope === 'home' && hasHomeRule())
+        ? state.allTeams.filter(t => isHomeTeam(t.school, t.userName)).length
+        : state.allTeams.length;
+      const step = Math.max(6, state.lastMaxVisible || 12);
+      if (len > step) {
+        state.autoPageOffset = (state.autoPageOffset + step) % len;
+        renderScoreboard();
+      }
+    }
+  }, 12000);
+
+  scheduleNextPoll(100);
+}
+boot();
+</script>
+</body>
+</html>

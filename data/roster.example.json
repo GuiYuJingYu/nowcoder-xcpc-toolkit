@@ -1,0 +1,25 @@
+{
+  "contest_title": "2026年星辰科技大学大学生程序设计竞赛",
+  "contest_subtitle": "ICPC / CCPC Style Programming Contest",
+  "date_venue": "2026 年 · 星辰科技大学 · 计算机实验中心",
+  "teams": [
+    {
+      "code": "team01",
+      "name": "星辰_破晓之刃",
+      "members": ["队员A", "队员B", "队员C"],
+      "seat": "A301-01"
+    },
+    {
+      "code": "team02",
+      "name": "XCKJ_逆风翻盘队",
+      "members": ["队员D", "队员E", "队员F"],
+      "seat": "A301-02"
+    },
+    {
+      "code": "team03",
+      "name": "星辰_图灵机的猫",
+      "members": ["队员G", "队员H", "队员I"],
+      "seat": "A301-03"
+    }
+  ]
+}
