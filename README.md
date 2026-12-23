@@ -1,6 +1,8 @@
-# Nowcoder XCPC Toolkit — 牛客竞赛全流程现场工具箱
+# 牛客竞赛 XCPC 现场赛工具箱 | Nowcoder XCPC Toolkit
 
 一套面向高校 **ACM / ICPC / CCPC 校赛、省赛及联合校赛** 的开源牛客竞赛现场工具集，覆盖 **赛前宣讲欢迎屏 → 赛中发气球派送 → 赛中实时直播大屏 → 赛后 ICPC 风格滚榜与颁奖礼** 全流程，支持按 **特定学校（精确/前缀/包含）** 与 **队伍/选手名前缀** 精准筛选（特别适合多校联合在牛客举办比赛、各校分别发气球/单独看本校榜与滚榜的场景）。
+
+> **English Summary** — Scroll to [English Overview](#english-overview) below.
 
 ---
 
@@ -135,3 +137,18 @@ powershell -ExecutionPolicy Bypass -File live-screen/self_test.ps1
 
 - 本项目仅作为高校算法竞赛现场组织（发气球、公开榜单大屏展示、赛后滚榜颁奖）的辅助工具，不提供任何绕过权限或作弊功能；使用管理员功能时请妥善保管个人 Cookie 并在封榜期间遵守赛事保密规范。
 - 本项目基于 [MIT License](LICENSE) 开源，欢迎高校 ACM 集训队与竞赛组织者 Fork、定制与提交 PR！
+
+---
+
+## English Overview
+
+**Nowcoder XCPC Toolkit** is an open-source onsite contest toolkit for **Nowcoder (牛客竞赛)** ACM / ICPC / CCPC collegiate and multi-university programming contests, supporting fine-grained filtering by **school (exact / prefix / contains)** and **team/handle prefix**:
+
+1. **Desktop Balloon Dispatcher (`balloon/`)** — Python + CustomTkinter. Monitors accepted submissions in real time, enforces strict `(uid, problem_id)` deduplication with atomic JSON persistence, distinguishes global & school First Blood, supports 13+ problem balloon palettes, editable seating charts (CSV import/export), optional admin freeze-passthrough, and printable HTML dispatch sheets.
+2. **ICPC Tools 2.6 Resolver & Award Ceremony (`resolver/`)** — Python + CustomTkinter + Pillow. High-contrast ICPC Tools Resolver 2.6 stage with 60FPS FLIP animations, adaptive pagination, full-screen award ceremony (individual spotlights + tier summaries + Honor Roll with presenter remote support), and bidirectional CLICS `.ndjson` & XCPCIO import/export.
+3. **Zero-Install Regional Broadcast Live Screen (`live-screen/`)** — Pure built-in Windows PowerShell 5.1 + single-file HTML5 (no Python/Node required). Launches Edge/Chrome in borderless fullscreen with pre-contest countdown & toggleable invite-code card, ICPC Live v3 scoreboard + scrolling submission queue, zero-cookie rank-delta feed fallback, and client-side freeze anti-spoiler protection.
+
+### Quick Start (EN)
+- Desktop tools: `pip install -r requirements.txt`, then run `python balloon/run_balloon.py` or `python resolver/run_resolver.py` (all tools include offline demo mode).
+- Classroom broadcast screen (Windows 10/11): double-click `live-screen/start_live_screen.bat` and press `S` to configure contest ID, title, invite code, and school filter.
+- License: [MIT License](LICENSE).
