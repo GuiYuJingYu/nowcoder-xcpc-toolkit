@@ -1369,10 +1369,10 @@ class ResolverApp(ctk.CTk):
             return
         cid = self.active_snapshot.meta.contest_id
         path = filedialog.asksaveasfilename(
-            title="导出筛选后的 ICPC Tools Resolver .ndjson 文件",
+            title="导出筛选后的 CLICS Event Feed (.ndjson) 文件",
             defaultextension=".ndjson",
             initialfile=f"nowcoder_{cid}_filtered_resolver.ndjson",
-            filetypes=[("ICPC Tools NDJSON", "*.ndjson")],
+            filetypes=[("CLICS Event Feed NDJSON", "*.ndjson")],
         )
         if not path:
             return
@@ -1380,8 +1380,8 @@ class ResolverApp(ctk.CTk):
         self._set_status(f"已导出筛选后 NDJSON：{Path(path).name}", "#22C55E")
         messagebox.showinfo(
             "导出成功",
-            f"已导出仅包含当前筛选学校/前缀选手的 ICPC Tools .ndjson 文件：\n{path}\n\n"
-            "既可在本程序直接导入，也可直接用官方 ICPC Tools Resolver 打开！",
+            f"已导出仅包含当前筛选学校/前缀选手的标准 CLICS .ndjson 文件：\n{path}\n\n"
+            "可直接在本程序或支持 CLICS Event Feed 的滚榜工具中导入！",
         )
 
     def choose_logo_dir_dialog(self) -> None:

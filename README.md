@@ -1,6 +1,6 @@
 # 牛客竞赛 XCPC 现场赛工具箱 | Nowcoder XCPC Toolkit
 
-一套面向高校 **ACM / ICPC / CCPC 校赛、省赛及联合校赛** 的开源牛客竞赛现场工具集，覆盖 **赛前宣讲欢迎屏 → 赛中发气球派送 → 赛中实时直播大屏 → 赛后 ICPC 风格滚榜与颁奖礼** 全流程，支持按 **特定学校（精确/前缀/包含）** 与 **队伍/选手名前缀** 精准筛选（特别适合多校联合在牛客举办比赛、各校分别发气球/单独看本校榜与滚榜的场景）。
+一套面向高校 **ACM / ICPC / CCPC 校赛、省赛及联合校赛** 的开源牛客竞赛现场工具集，自研覆盖 **赛前宣讲欢迎屏 → 赛中发气球派送 → 赛中实时直播大屏 → 赛后滚榜与颁奖礼** 全流程，支持按 **特定学校（精确/前缀/包含）** 与 **队伍/选手名前缀** 精准筛选（特别适合多校联合在牛客举办比赛、各校分别发气球/单独看本校榜与滚榜的场景）。
 
 > **English Summary** — Scroll to [English Overview](#english-overview) below.
 
@@ -11,8 +11,8 @@
 | 模块 | 目录 | 技术栈 | 核心用途 |
 | :--- | :--- | :--- | :--- |
 | **1. 发气球桌面助手** | `balloon/` | Python + CustomTkinter | 实时监控牛客过题，按学校/队名前缀筛选，严格去重、双首杀标识、13+ 题配色管理、手动座位表、响铃与 HTML 打印单 |
-| **2. ICPC 风格滚榜与颁奖工具** | `resolver/` | Python + CustomTkinter + Pillow | 高还原度 ICPC Tools Resolver 2.6 舞台、60FPS FLIP 爬榜动画、自适应分页、全屏豪华颁奖礼（逐个展示 + 铜银金总榜）、CLICS `.ndjson` & XCPCIO 双向导入导出 |
-| **3. 教室机免安装直播大屏** | `live-screen/` | 纯 Windows PowerShell 5.1 + HTML5 | **零 Python / 零依赖**，拷贝到任意 Windows 10/11 机房电脑双击全屏运行；含赛前倒计时/邀请码显隐 + ICPC Live v3 风格实时榜与滚动提交队列 + 零 Cookie 榜单增量播报 + 封榜防剧透护盾 |
+| **2. 桌面滚榜与颁奖工具** | `resolver/` | Python + CustomTkinter + Pillow | 自研暗色高对比滚榜舞台、60FPS FLIP 爬榜动画、自适应分页、全屏颁奖礼（逐个展示 + 铜银金总榜）、CLICS `.ndjson` & XCPCIO 双向导入导出 |
+| **3. 教室机免安装直播大屏** | `live-screen/` | 纯 Windows PowerShell 5.1 + HTML5 | **零 Python / 零依赖**，拷贝到任意 Windows 10/11 机房电脑双击全屏运行；含赛前倒计时/邀请码显隐 + 实时排名榜与滚动提交队列 + 零 Cookie 榜单增量播报 + 封榜防剧透护盾 |
 
 ---
 
@@ -30,7 +30,7 @@
   ```bash
   python balloon/run_balloon.py
   ```
-- **ICPC 滚榜与颁奖工具**：双击 `scripts/start_resolver.bat`，或运行：
+- **桌面滚榜与颁奖工具**：双击 `scripts/start_resolver.bat`，或运行：
   ```bash
   python resolver/run_resolver.py
   ```
@@ -54,8 +54,8 @@
 - **管理员后台联动与封榜控制**：可选开启「封榜透传 AC」（接入牛客管理员气球接口与 AC 列表，并自动同步官方已发标记）；若赛制规定封榜停发气球，保持关闭即可。
 - **志愿派送工作流**：`Space` / `Enter` / 双击秒标已发，支持撤销、批量标记、导出 CSV 台账与浏览器可直接打印的 HTML 待发气球单。
 
-### 2. ICPC Tools 风格滚榜与颁奖工具 (`resolver/`)
-- **ICPC Tools Resolver 2.6 风格舞台**：
+### 2. 桌面滚榜与颁奖工具 (`resolver/`)
+- **暗色大屏滚榜舞台**：
   - 纯黑 `#000000` / 深炭灰 `#282828` 无缝交替行条纹 + 双层题目状态胶囊（首杀深森林绿框、AC 亮绿、封榜待揭晓皇家蓝、WA 猩红、聚焦琥珀金闪烁）；
   - 60FPS FLIP 丝滑爬榜动画、自适应分页（如 6 队/页）、支持实时自定义比赛别名、自动匹配校徽。
 - **全屏颁奖礼大屏 (`W` 键)**：
@@ -65,7 +65,7 @@
   1. **官方离线 `.ndjson` 直导（推荐，零网络风险）**：比赛结束后从牛客后台导出 CLICS Event Feed `.ndjson`，点「导入 NDJSON/JSON」自动按本校规则筛选并保留自定义金银铜名额；
   2. **在线管理员双路穿透**：填入有效管理员 Cookie 自动并发拉取提交记录与后台真实 AC，不依赖公开榜解榜；
   3. **缺结果安全拦截**：若封榜格缺少真实判题结果，自动弹窗预警拦截，避免舞台误滚全红假 WA。
-- **双向格式兼容**：支持导出筛选后的标准 ICPC Tools `.ndjson`、XCPCIO (`config.json / team.json / run.json`) 与本工具离线包 `.json`。
+- **双向格式兼容**：支持导出筛选后的标准 CLICS `.ndjson`、XCPCIO (`config.json / team.json / run.json`) 与本工具离线包 `.json`。
 
 ### 3. 教室机免安装直播大屏 (`live-screen/`)
 - **纯 Windows 零安装**：PowerShell 5.1 内置 `HttpListener` 本地反代 + 单文件 `index.html`，自动调起 Edge/Chrome `--app --start-fullscreen` 无地址栏纯净全屏，并支持牛客 HTTP `Date` 服务端时钟自动校准。
@@ -145,8 +145,8 @@ powershell -ExecutionPolicy Bypass -File live-screen/self_test.ps1
 **Nowcoder XCPC Toolkit** is an open-source onsite contest toolkit for **Nowcoder (牛客竞赛)** ACM / ICPC / CCPC collegiate and multi-university programming contests, supporting fine-grained filtering by **school (exact / prefix / contains)** and **team/handle prefix**:
 
 1. **Desktop Balloon Dispatcher (`balloon/`)** — Python + CustomTkinter. Monitors accepted submissions in real time, enforces strict `(uid, problem_id)` deduplication with atomic JSON persistence, distinguishes global & school First Blood, supports 13+ problem balloon palettes, editable seating charts (CSV import/export), optional admin freeze-passthrough, and printable HTML dispatch sheets.
-2. **ICPC Tools 2.6 Resolver & Award Ceremony (`resolver/`)** — Python + CustomTkinter + Pillow. High-contrast ICPC Tools Resolver 2.6 stage with 60FPS FLIP animations, adaptive pagination, full-screen award ceremony (individual spotlights + tier summaries + Honor Roll with presenter remote support), and bidirectional CLICS `.ndjson` & XCPCIO import/export.
-3. **Zero-Install Regional Broadcast Live Screen (`live-screen/`)** — Pure built-in Windows PowerShell 5.1 + single-file HTML5 (no Python/Node required). Launches Edge/Chrome in borderless fullscreen with pre-contest countdown & toggleable invite-code card, ICPC Live v3 scoreboard + scrolling submission queue, zero-cookie rank-delta feed fallback, and client-side freeze anti-spoiler protection.
+2. **Desktop Scoreboard Resolver & Award Ceremony (`resolver/`)** — Python + CustomTkinter + Pillow. Custom high-contrast dark resolver stage with 60FPS FLIP rank animations, adaptive pagination, full-screen award ceremony (individual spotlights + tier summaries + Honor Roll with presenter remote support), and bidirectional CLICS `.ndjson` & XCPCIO import/export.
+3. **Zero-Install Live Broadcast Screen (`live-screen/`)** — Pure built-in Windows PowerShell 5.1 + single-file HTML5 (no Python/Node required). Launches Edge/Chrome in borderless fullscreen with pre-contest countdown & toggleable invite-code card, real-time scoreboard + scrolling submission queue, zero-cookie rank-delta feed fallback, and client-side freeze anti-spoiler protection.
 
 ### Quick Start (EN)
 - Desktop tools: `pip install -r requirements.txt`, then run `python balloon/run_balloon.py` or `python resolver/run_resolver.py` (all tools include offline demo mode).

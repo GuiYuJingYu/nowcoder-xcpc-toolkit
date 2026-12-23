@@ -1953,7 +1953,7 @@ class XCPCBoardCanvas(tk.Canvas):
     def _render_help_overlay(self, w: int, h: int) -> None:
         cx, cy = w / 2.0, h / 2.0
         _draw_rounded_rect(self, cx - 285, cy - 195, cx + 285, cy + 195, r=12, fill="#101010", outline="#3B82C4", width=2)
-        self.create_text(cx, cy - 158, text="ICPC Tools 风格滚榜 & 颁奖快捷键", fill="#60A5FA", font=(FONT_UI, 15, "bold"))
+        self.create_text(cx, cy - 158, text="滚榜 & 颁奖大屏快捷键", fill="#60A5FA", font=(FONT_UI, 15, "bold"))
         lines = [
             "鼠标左键 / Space / →  : 下一步揭晓 / 颁奖大屏切换下一位",
             "鼠标右键 / b / ←      : 撤销上一步 / 颁奖大屏返回上一位",
